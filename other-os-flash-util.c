@@ -15,6 +15,9 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
+#if defined(HAVE_CONFIG_H)
+#include "config.h"
+#endif
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -23,10 +26,11 @@
 
 #define MIN(a,b) ((a) < (b) ? (a) : (b))
 
-void print_usage_exit(int r)
+static void print_usage_exit(int r)
 {
 	puts("Usage:");
-	puts("  other-os-flash-util [-b|-B] [-g|-r] flash_device [boot_loader_img]");
+	puts("  other-os-flash-util [-b|-B] [-g|-r] flash_device "
+		"[boot_loader_img]");
 	puts("  other-os-flash-util -s flash_device");
 	puts("  other-os-flash-util -d flash_device");
 	puts("");
@@ -41,7 +45,7 @@ void print_usage_exit(int r)
 	exit(r);
 }
 
-inline uint_least32_t read_be32(uint8_t *buf)
+static uint_least32_t read_be32(uint8_t *buf)
 {
 	int i;
 	uint_least32_t v = 0;
@@ -51,7 +55,8 @@ inline uint_least32_t read_be32(uint8_t *buf)
 	}
 	return v;
 }
-inline uint_least64_t read_be64(uint8_t *buf)
+
+static uint_least64_t read_be64(uint8_t *buf)
 {
 	uint_least64_t v;
 	v = read_be32(buf);
@@ -59,7 +64,8 @@ inline uint_least64_t read_be64(uint8_t *buf)
 	v += read_be32(buf+4);
 	return v;
 }
-inline void write_be32(uint8_t *buf, uint_least32_t v)
+
+static void write_be32(uint8_t *buf, uint_least32_t v)
 {
 	int i;
 	for (i = 3; i >= 0; i--) {
@@ -84,13 +90,16 @@ struct other_os_flash_header
 	uint8_t *param_data;
 };
 
-int read_header(uint8_t *buf, struct other_os_flash_header *hdr)
-/* 
+/**
+ * read_header -
+ *
  * return value:
  *    0 success
  *    1 no header
  *    2 invalid version number
  */
+
+static int read_header(uint8_t *buf, struct other_os_flash_header *hdr)
 {
 	if (memcmp(buf, "cell_ext_os_area", 16) != 0) {
 		return 1;
@@ -114,7 +123,7 @@ int read_header(uint8_t *buf, struct other_os_flash_header *hdr)
 	return 0;
 }
 
-inline void print_ip_address(struct other_os_flash_header *hdr, int pos)
+static void print_ip_address(struct other_os_flash_header *hdr, int pos)
 {
 	printf("%"PRId8".%"PRId8".%"PRId8".%"PRId8"\n",
 	       hdr->param_data[pos],
@@ -123,7 +132,7 @@ inline void print_ip_address(struct other_os_flash_header *hdr, int pos)
 	       hdr->param_data[pos+3]);
 }
 
-void show_header(struct other_os_flash_header *hdr)
+static void show_header(struct other_os_flash_header *hdr)
 {
 	int i, j;
 
@@ -197,7 +206,7 @@ void show_header(struct other_os_flash_header *hdr)
 	}
 }
 
-int show_clock_diff(struct other_os_flash_header *hdr, FILE *file)
+static int show_clock_diff(struct other_os_flash_header *hdr, FILE *file)
 {
 	uint8_t buf[8];
 	int_least64_t diff;

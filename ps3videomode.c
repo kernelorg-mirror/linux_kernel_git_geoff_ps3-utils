@@ -15,6 +15,9 @@
  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
  */
 
+#if defined(HAVE_CONFIG_H)
+#include "config.h"
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -24,9 +27,16 @@
 #include <errno.h>
 #include <stdint.h>
 #include <sys/ioctl.h>
-#include <asm/ps3av.h>
 
-#define PS3VIDEOMODE_VERSION "1.01"
+#if defined(HAVE_ASM_PS3AV_H)
+#include <asm/ps3av.h>
+#else
+#define PS3AV_MODE_DITHER   0x0800
+#define PS3AV_MODE_FULL     0x0080
+#define PS3AV_MODE_HDCP_OFF 0x1000 /* Retail PS3 product doesn't support this */
+#define PS3AV_MODE_RGB      0x0020
+#endif
+
 #define FB_NAME "/dev/fb0"
 
 #define PS3FB_IOCTL_SETMODE          _IOW('r',  1, int)
