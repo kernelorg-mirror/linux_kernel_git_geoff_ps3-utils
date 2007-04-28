@@ -1,0 +1,15 @@
+#! /bin/sh
+
+DRIVES=`cd /sys/block && ls -d sd*`
+
+for d in $DRIVES; do
+	if [ `cat /sys/block/$d/device/type` = 14 ]; then
+		if /sbin/other-os-flash-util -s /dev/$d >/dev/null 2>&1 ; then
+			echo /dev/$d;
+			exit 0;
+		fi
+	fi
+done
+
+exit 1;
+
