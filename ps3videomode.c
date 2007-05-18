@@ -28,7 +28,7 @@
 #include <stdint.h>
 #include <sys/ioctl.h>
 
-#if defined(HAVE_ASM_PS3AV_H)
+#if defined(HAVE_ASM_PS3AV_H) && defined(HAVE_DECL_PS3AV_MODE_DITHER) && HAVE_DECL_PS3AV_MODE_DITHER
 #include <asm/ps3av.h>
 #else
 #define PS3AV_MODE_DITHER   0x0800
