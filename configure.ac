@@ -16,7 +16,7 @@
 #  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #
 
-AC_INIT(ps3-utils, 2.0.0, geoffrey.levand@am.sony.com)
+AC_INIT(ps3-utils, 2.0.1, geoffrey.levand@am.sony.com)
 
 # Setup the prefix options.
 AC_PREFIX_DEFAULT(/usr/local)
@@ -43,7 +43,9 @@ AM_INIT_AUTOMAKE
 AC_SUBST(DESTDIR)
 
 AC_CHECK_HEADERS([asm/ps3av.h])
-AC_CHECK_DECLS([PS3AV_MODE_RGB, PS3AV_MODE_FULL, PS3AV_MODE_DITHER, PS3AV_MODE_HDCP_OFF], [], [], [#include <asm/ps3av.h>])
+AC_CHECK_DECLS([PS3AV_MODE_RGB, PS3AV_MODE_FULL, PS3AV_MODE_WHITE, \
+ PS3AV_MODE_COLOR, PS3AV_MODE_DITHER, PS3AV_MODE_HDCP_OFF], [], [],
+ [#include <asm/ps3av.h>])
 
 AC_CONFIG_HEADERS(config.h)
 AC_CONFIG_FILES([ Makefile ])
