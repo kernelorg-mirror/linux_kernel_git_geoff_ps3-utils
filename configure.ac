@@ -16,7 +16,7 @@
 #  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #
 
-AC_INIT(ps3-utils, 2.0.1, geoffrey.levand@am.sony.com)
+AC_INIT(ps3-utils, 2.0.1, Geoff Levand <geoffrey.levand@am.sony.com>)
 
 # Setup the prefix options.
 AC_PREFIX_DEFAULT(/usr/local)

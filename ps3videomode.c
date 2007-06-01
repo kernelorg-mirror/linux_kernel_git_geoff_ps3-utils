@@ -53,6 +53,18 @@
 #define PS3AV_MODE_HDCP_OFF  0x1000 /* Retail PS3 doesn't support this */
 #endif
 
+#if defined(PACKAGE_VERSION) && defined(PACKAGE_NAME)
+#define PS3AV_VERSION "ps3videomode (" PACKAGE_NAME ") " PACKAGE_VERSION "\n\n"
+#else
+#define PS3AV_VERSION ""
+#endif
+
+#if defined(PACKAGE_BUGREPORT)
+#define PS3AV_BUGREPORT "Send bug reports to " PACKAGE_BUGREPORT ".\n\n"
+#else
+#define PS3AV_BUGREPORT ""
+#endif
+
 #define FB_NAME "/dev/fb0"
 
 #define PS3FB_IOCTL_SETMODE          _IOW('r',  1, int)
@@ -72,6 +84,7 @@ struct option long_options[] = {
 static void usage(void)
 {
 	printf(
+	PS3AV_VERSION
 	"Usage:\n"
 	"  ps3videomode [options]\n"
 	"\n"
@@ -98,6 +111,7 @@ static void usage(void)
 	"  ps3videomode -v 131     Same as above.\n"
 	"\n"
 	"If no argument is given, ps3videomode displays the current video mode.\n"
+	PS3AV_BUGREPORT
 	);
 	exit(1);
 }
