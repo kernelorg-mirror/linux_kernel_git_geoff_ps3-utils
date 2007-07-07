@@ -1,5 +1,11 @@
 #! /bin/sh
 
+if /sbin/other-os-flash-util -s /dev/ps3flash >/dev/null 2>&1 ; then
+	echo /dev/ps3flash;
+	exit 0;
+fi
+
+# Compatibility with the old storage driver
 DRIVES=`cd /sys/block && ls -d sd*`
 
 for d in $DRIVES; do
