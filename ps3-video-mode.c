@@ -53,16 +53,18 @@
 #define PS3AV_MODE_HDCP_OFF  0x1000 /* Retail PS3 doesn't support this */
 #endif
 
+#define PS3_UTILS_APP_NAME "ps3-video-mode"
+
 #if defined(PACKAGE_VERSION) && defined(PACKAGE_NAME)
-#define PS3AV_VERSION "ps3videomode (" PACKAGE_NAME ") " PACKAGE_VERSION "\n\n"
+#define PS3_UTILS_VERSION PS3_UTILS_APP_NAME " (" PACKAGE_NAME ") " PACKAGE_VERSION "\n\n"
 #else
-#define PS3AV_VERSION ""
+#define PS3_UTILS_VERSION ""
 #endif
 
 #if defined(PACKAGE_BUGREPORT)
-#define PS3AV_BUGREPORT "Send bug reports to " PACKAGE_BUGREPORT ".\n\n"
+#define PS3_UTILS_BUGREPORT "Send bug reports to " PACKAGE_BUGREPORT ".\n\n"
 #else
-#define PS3AV_BUGREPORT ""
+#define PS3_UTILS_BUGREPORT ""
 #endif
 
 #define FB_NAME "/dev/fb0"
@@ -83,10 +85,10 @@ struct option long_options[] = {
 
 static void usage(void)
 {
-	printf(PS3AV_VERSION);
+	printf(PS3_UTILS_VERSION);
 	printf(
 	"Usage:\n"
-	"  ps3videomode [options]\n"
+	"  " PS3_UTILS_APP_NAME " [options]\n"
 	"\n"
 	"Options:\n"
 	"  --help,  -h          print this message\n"
@@ -107,12 +109,12 @@ static void usage(void)
 	"  dither ON mode  : <video mode ID> + 2048\n" 
 	"\n"
 	"Example:\n"
-	"  ps3videomode -v 3 -f    720p 60Hz with full screen mode.\n"
-	"  ps3videomode -v 131     Same as above.\n"
+	"  " PS3_UTILS_APP_NAME " -v 3 -f    720p 60Hz with full screen mode.\n"
+	"  " PS3_UTILS_APP_NAME " -v 131     Same as above.\n"
 	"\n"
-	"If no argument is given, ps3videomode displays the current video mode.\n"
+	"If no argument is given, displays the current video mode.\n"
 	);
-	printf(PS3AV_BUGREPORT);
+	printf(PS3_UTILS_BUGREPORT);
 	exit(1);
 }
 

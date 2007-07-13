@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-#  PS3 find flash memory device.
+#  PS3 set boot flag and reboot to game OS.
 #
 #  Copyright (C) 2006 Sony Computer Entertainment Inc.
 #  Copyright 2006 Sony Corp.
@@ -19,22 +19,10 @@
 #  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #
 
-if @prefix@/sbin/other-os-flash-util -s /dev/ps3flash >/dev/null 2>&1 ; then
-	echo /dev/ps3flash;
-	exit 0;
-fi
+@prefix@/sbin/ps3-flash-util -b ||
+{
+	echo "ERROR: can't change boot flag" 2>&1;
+	exit 1;
+}
 
-# Compatibility with the old storage driver
-DRIVES=`cd /sys/block && ls -d sd*`
-
-for d in $DRIVES; do
-	if [ `cat /sys/block/$d/device/type` = 14 ]; then
-		if @prefix@/sbin/other-os-flash-util -s /dev/$d >/dev/null 2>&1 ; then
-			echo /dev/$d;
-			exit 0;
-		fi
-	fi
-done
-
-exit 1;
-
+reboot

@@ -27,28 +27,29 @@
 #include <stdint.h>
 #include <inttypes.h>
 
+#define PS3_UTILS_APP_NAME "ps3-flash-util"
+
 #if defined(PACKAGE_VERSION) && defined(PACKAGE_NAME)
-#define PS3AV_VERSION "other-os-flash-util (" PACKAGE_NAME ") " PACKAGE_VERSION "\n\n"
+#define PS3_UTILS_VERSION PS3_UTILS_APP_NAME " (" PACKAGE_NAME ") " PACKAGE_VERSION "\n\n"
 #else
-#define PS3AV_VERSION ""
+#define PS3_UTILS_VERSION ""
 #endif
 
 #if defined(PACKAGE_BUGREPORT)
-#define PS3AV_BUGREPORT "Send bug reports to " PACKAGE_BUGREPORT ".\n\n"
+#define PS3_UTILS_BUGREPORT "Send bug reports to " PACKAGE_BUGREPORT ".\n\n"
 #else
-#define PS3AV_BUGREPORT ""
+#define PS3_UTILS_BUGREPORT ""
 #endif
 
 #define MIN(a,b) ((a) < (b) ? (a) : (b))
 
 static void print_usage_exit(int r)
 {
-	printf(PS3AV_VERSION);
+	printf(PS3_UTILS_VERSION);
 	puts("Usage:");
-	puts("  other-os-flash-util [-b|-B] [-g|-r] flash_device "
-		"[boot_loader_img]");
-	puts("  other-os-flash-util -s flash_device");
-	puts("  other-os-flash-util -d flash_device");
+	puts("  " PS3_UTILS_APP_NAME " [-b|-B] [-g|-r] [boot_loader_img]");
+	puts("  " PS3_UTILS_APP_NAME " -s");
+	puts("  " PS3_UTILS_APP_NAME " -d");
 	puts("");
 	puts("Options:");
 	puts("  -s   show current settings");
@@ -57,7 +58,7 @@ static void print_usage_exit(int r)
 	puts("  -B   change boot flag : boot linux");
 	puts("  -g   change boot loader format flag : compressed by gzip");
 	puts("  -r   change boot loader format flag : not compressed");
-	printf(PS3AV_BUGREPORT);
+	printf(PS3_UTILS_BUGREPORT);
 	exit(r);
 }
 
@@ -250,10 +251,10 @@ int main(int argc, char *argv[])
 	char *p;
 
 	int n_flag = -1;
-	int n_dev = 0;
 	int n_file = 0;
 	int b_show = 0;
 	int n_format = -1;
+	static const char flash_dev[] = "/dev/ps3flash";
 
 	int ret = 0;
 	FILE *file = NULL;
@@ -268,7 +269,7 @@ int main(int argc, char *argv[])
 
 	/* parse options */
 
-	if (argc <= 1) {
+	if (argc < 1) {
 		print_usage_exit(1);
 	}
 
@@ -278,7 +279,7 @@ int main(int argc, char *argv[])
 			p++;
 			if (*p == '\0') {
 				/* boot loader read from stdin */
-				if (n_dev == 0 || n_file != 0) {
+				if (n_file != 0) {
 					print_usage_exit(1);
 				}
 				n_file = -1;
@@ -315,9 +316,6 @@ int main(int argc, char *argv[])
 					print_usage_exit(1);
 				}
 			} while (*++p != '\0');
-		} else if (n_dev == 0) {
-			/* device name */
-			n_dev = i;
 		} else if (n_file == 0) {
 			/* boot loader file name */
 			n_file = i;
@@ -326,13 +324,12 @@ int main(int argc, char *argv[])
 		}
 	}
 
-	if (n_dev == 0 || 
-	    (b_show && (n_file || n_flag >= 0 || n_format >= 0))) {
+	if ((b_show && (n_file || n_flag >= 0 || n_format >= 0))) {
 		print_usage_exit(1);
 	}
 
 	/* read and check header*/
-	file = fopen(argv[n_dev], "r+");
+	file = fopen(flash_dev, "r+");
 	if (file == NULL) {
 		perror(argv[0]);
 		ret = 2;

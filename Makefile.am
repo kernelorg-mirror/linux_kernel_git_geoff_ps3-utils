@@ -32,18 +32,17 @@ MAINTAINERCLEANFILES = Makefile.in
 raw_bin_scripts =
 
 composed_bin_scripts =       \
- boot-game-os                \
- find-other-os-flash
+ ps3-boot-game-os
 
 bin_SCRIPTS =                \
  $(raw_bin_scripts)          \
  $(composed_bin_scripts)
 
 bin_PROGRAMS =               \
- ps3videomode
+ ps3-video-mode
 
 sbin_PROGRAMS =              \
- other-os-flash-util
+ ps3-flash-util
 
 CLEANFILES = $(composed_bin_scripts)
 
@@ -62,22 +61,16 @@ CFLAGS =                      \
  -Wredundant-decls            \
  -Winline
 
-other_os_flash_util_SOURCES = other-os-flash-util.c
+ps3_flash_util_SOURCES = ps3-flash-util.c
 
-ps3videomode_SOURCES = ps3videomode.c
+ps3_video_mode_SOURCES = ps3-video-mode.c
 
 edit = sed                                   \
         -e 's,@libexecdir\@,$(libexecdir),g' \
         -e 's,@datadir\@,$(pkgdatadir),g'    \
         -e 's,@prefix\@,$(prefix),g'
 
-boot-game-os: Makefile $(srcdir)/boot-game-os.in
-	rm -f $@ $@.tmp
-	$(edit) $(srcdir)/$@.in >$@.tmp
-	chmod +x $@.tmp
-	mv $@.tmp $@
-
-find-other-os-flash: Makefile $(srcdir)/find-other-os-flash.in
+ps3-boot-game-os: Makefile $(srcdir)/ps3-boot-game-os.in
 	rm -f $@ $@.tmp
 	$(edit) $(srcdir)/$@.in >$@.tmp
 	chmod +x $@.tmp
