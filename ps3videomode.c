@@ -34,22 +34,22 @@
 #if defined(HAVE_ASM_PS3AV_H)
 #include <asm/ps3av.h>
 #endif
-#if !defined(HAVE_DECL_PS3AV_MODE_RGB)
+#if !defined(HAVE_DECL_PS3AV_MODE_RGB) || !HAVE_DECL_PS3AV_MODE_RGB
 #define PS3AV_MODE_RGB       0x0020
 #endif
-#if !defined(HAVE_DECL_PS3AV_MODE_FULL)
+#if !defined(HAVE_DECL_PS3AV_MODE_FULL) || !HAVE_DECL_PS3AV_MODE_FULL
 #define PS3AV_MODE_FULL      0x0080
 #endif
-#if !defined(HAVE_DECL_PS3AV_MODE_WHITE)
+#if !defined(HAVE_DECL_PS3AV_MODE_WHITE) || !HAVE_DECL_PS3AV_MODE_WHITE
 #define PS3AV_MODE_WHITE     0x0200
 #endif
-#if !defined(HAVE_DECL_PS3AV_MODE_COLOR)
+#if !defined(HAVE_DECL_PS3AV_MODE_COLOR) || !HAVE_DECL_PS3AV_MODE_COLOR
 #define PS3AV_MODE_COLOR     0x0400
 #endif
-#if !defined(HAVE_DECL_PS3AV_MODE_DITHER)
+#if !defined(HAVE_DECL_PS3AV_MODE_DITHER) || !HAVE_DECL_PS3AV_MODE_DITHER
 #define PS3AV_MODE_DITHER    0x0800
 #endif
-#if !defined(HAVE_DECL_PS3AV_MODE_HDCP_OFF)
+#if !defined(HAVE_DECL_PS3AV_MODE_HDCP_OFF) || !HAVE_DECL_PS3AV_MODE_HDCP_OFF
 #define PS3AV_MODE_HDCP_OFF  0x1000 /* Retail PS3 doesn't support this */
 #endif
 
