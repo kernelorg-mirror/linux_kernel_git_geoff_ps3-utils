@@ -1,18 +1,21 @@
 /*
- *  Copyright (C) 2006  Sony Computer Entertainment Inc.
+ *  PS3 flash memory utility.
  *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published
- * by the Free Software Foundation; version 2 of the License.
+ *  Copyright (C) 2006 Sony Computer Entertainment Inc.
+ *  Copyright 2006 Sony Corp.
  *
- * This program is distributed in the hope that it will be useful, but
- * WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- * General Public License for more details.
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; version 2 of the License.
  *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with this program; if not, write to the Free Software
+ *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
 #if defined(HAVE_CONFIG_H)
@@ -24,10 +27,23 @@
 #include <stdint.h>
 #include <inttypes.h>
 
+#if defined(PACKAGE_VERSION) && defined(PACKAGE_NAME)
+#define PS3AV_VERSION "other-os-flash-util (" PACKAGE_NAME ") " PACKAGE_VERSION "\n\n"
+#else
+#define PS3AV_VERSION ""
+#endif
+
+#if defined(PACKAGE_BUGREPORT)
+#define PS3AV_BUGREPORT "Send bug reports to " PACKAGE_BUGREPORT ".\n\n"
+#else
+#define PS3AV_BUGREPORT ""
+#endif
+
 #define MIN(a,b) ((a) < (b) ? (a) : (b))
 
 static void print_usage_exit(int r)
 {
+	printf(PS3AV_VERSION);
 	puts("Usage:");
 	puts("  other-os-flash-util [-b|-B] [-g|-r] flash_device "
 		"[boot_loader_img]");
@@ -41,7 +57,7 @@ static void print_usage_exit(int r)
 	puts("  -B   change boot flag : boot linux");
 	puts("  -g   change boot loader format flag : compressed by gzip");
 	puts("  -r   change boot loader format flag : not compressed");
-
+	printf(PS3AV_BUGREPORT);
 	exit(r);
 }
 

@@ -1,8 +1,8 @@
 /*
  *  PS3 video mode utility.
  *
- *  Copyright (C) 2007 Sony Computer Entertainment Inc.
- *  Copyright 2007 Sony Corp.
+ *  Copyright (C) 2006 Sony Computer Entertainment Inc.
+ *  Copyright 2006 Sony Corp.
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -83,8 +83,8 @@ struct option long_options[] = {
 
 static void usage(void)
 {
+	printf(PS3AV_VERSION);
 	printf(
-	PS3AV_VERSION
 	"Usage:\n"
 	"  ps3videomode [options]\n"
 	"\n"
@@ -111,8 +111,8 @@ static void usage(void)
 	"  ps3videomode -v 131     Same as above.\n"
 	"\n"
 	"If no argument is given, ps3videomode displays the current video mode.\n"
-	PS3AV_BUGREPORT
 	);
+	printf(PS3AV_BUGREPORT);
 	exit(1);
 }
 
