@@ -22,7 +22,6 @@ EXTRA_DIST =                                \
  COPYING                                    \
  INSTALL                                    \
  bootstrap                                  \
- bootstrap                                  \
  config.sub.patch                           \
  $(raw_bin_scripts)                         \
  $(addsuffix .in, $(composed_bin_scripts))  \
@@ -30,10 +29,10 @@ EXTRA_DIST =                                \
 
 MAINTAINERCLEANFILES = Makefile.in
 
-raw_bin_scripts =            \
- boot-game-os
+raw_bin_scripts =
 
 composed_bin_scripts =       \
+ boot-game-os                \
  find-other-os-flash
 
 bin_SCRIPTS =                \
@@ -41,7 +40,7 @@ bin_SCRIPTS =                \
  $(composed_bin_scripts)
 
 bin_PROGRAMS =               \
-ps3videomode
+ ps3videomode
 
 sbin_PROGRAMS =              \
  other-os-flash-util
@@ -71,6 +70,12 @@ edit = sed                                   \
         -e 's,@libexecdir\@,$(libexecdir),g' \
         -e 's,@datadir\@,$(pkgdatadir),g'    \
         -e 's,@prefix\@,$(prefix),g'
+
+boot-game-os: Makefile $(srcdir)/boot-game-os.in
+	rm -f $@ $@.tmp
+	$(edit) $(srcdir)/$@.in >$@.tmp
+	chmod +x $@.tmp
+	mv $@.tmp $@
 
 find-other-os-flash: Makefile $(srcdir)/find-other-os-flash.in
 	rm -f $@ $@.tmp
