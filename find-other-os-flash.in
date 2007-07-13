@@ -1,6 +1,6 @@
 #! /bin/sh
 
-if /sbin/other-os-flash-util -s /dev/ps3flash >/dev/null 2>&1 ; then
+if @prefix@/sbin/other-os-flash-util -s /dev/ps3flash >/dev/null 2>&1 ; then
 	echo /dev/ps3flash;
 	exit 0;
 fi
@@ -10,7 +10,7 @@ DRIVES=`cd /sys/block && ls -d sd*`
 
 for d in $DRIVES; do
 	if [ `cat /sys/block/$d/device/type` = 14 ]; then
-		if /sbin/other-os-flash-util -s /dev/$d >/dev/null 2>&1 ; then
+		if @prefix@/sbin/other-os-flash-util -s /dev/$d >/dev/null 2>&1 ; then
 			echo /dev/$d;
 			exit 0;
 		fi
