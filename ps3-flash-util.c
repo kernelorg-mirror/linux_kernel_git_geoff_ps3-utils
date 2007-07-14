@@ -52,6 +52,7 @@ static void print_usage_exit(int r)
 	puts("  " PS3_UTILS_APP_NAME " -d");
 	puts("");
 	puts("Options:");
+	puts("  -h   print this message");
 	puts("  -s   show current settings");
 	puts("  -d   print difference of clock time between game os and linux");
 	puts("  -b   change boot flag : boot game os");
@@ -266,12 +267,14 @@ int main(int argc, char *argv[])
 	uint8_t *ldr_buf = NULL;
 	unsigned long ldr_size = 0;
 
-
 	/* parse options */
 
 	if (argc < 1) {
 		print_usage_exit(1);
 	}
+
+	if (argc == 1)
+		print_usage_exit(0);
 
 	for (i = 1; i < argc; i++) {
 		p = argv[i];
@@ -291,11 +294,11 @@ int main(int argc, char *argv[])
 					if (n_flag >= 0) 
 						print_usage_exit(1);
 					n_flag = 0;
- 				} else if (*p == 'B') {
+				} else if (*p == 'B') {
 					if (n_flag >= 0)
 						print_usage_exit(1);
 					n_flag = 1;
- 				} else if (*p == 's') {
+				} else if (*p == 's') {
 					if (b_show > 0)
 						print_usage_exit(1);
 					b_show = 1;
@@ -307,9 +310,12 @@ int main(int argc, char *argv[])
 					if (n_format >= 0)
 						print_usage_exit(1);
 					n_format = 1;
- 				} else if (*p == 'r') {
+				} else if (*p == 'r') {
 					if (n_format >= 0)
 						print_usage_exit(1);
+					n_format = 0;
+				} else if (*p == 'h') {
+						print_usage_exit(0);
 					n_format = 0;
 				} else {
 					printf("unknown option: -%s\n", p);
