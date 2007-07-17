@@ -16,7 +16,7 @@
 #  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #
 
-SUBDIRS =
+SUBDIRS = lib
 
 EXTRA_DIST =                                \
  COPYING                                    \
@@ -28,11 +28,6 @@ EXTRA_DIST =                                \
  ps3-utils.spec
 
 MAINTAINERCLEANFILES = Makefile.in
-
-lib_LTLIBRARIES = libps3-utils.la
-
-include_HEADERS =            \
- $(srcdir)/ps3-flash.h
 
 raw_bin_scripts =
 
@@ -53,7 +48,7 @@ CLEANFILES = $(composed_bin_scripts)
 
 INCLUDES =                   \
  $(USER_INCLUDES)            \
- -I$(srcdir)
+ -I$(srcdir)/lib
 
 CFLAGS =                      \
  $(DEBUG_FLAGS)               \
@@ -67,13 +62,12 @@ CFLAGS =                      \
  -Wredundant-decls            \
  -Winline
 
-libps3_utils_la_SOURCES = flash.c
-libps3_utils_la_LDFLAGS = -Wl,--rpath -Wl,$(libdir) -version-info 1:0:0 ${EXTRA_LDFLAGS}
-
 ps3_flash_util_SOURCES = ps3-flash-util.c
+ps3_flash_util_LDFLAGS = -Llib -Wl,--rpath -Wl,$(libdir)
 ps3_flash_util_LDADD = -lps3-utils
 
 ps3_video_mode_SOURCES = ps3-video-mode.c
+ps3_video_mode_LDFLAGS = -Llib -Wl,--rpath -Wl,$(libdir)
 ps3_video_mode_LDADD = -lps3-utils
 
 edit = sed                                   \

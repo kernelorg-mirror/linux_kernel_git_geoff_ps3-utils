@@ -23,4 +23,8 @@ autoheader
 automake --foreign --add-missing --copy
 autoconf
 
-patch -p1 < config.sub.patch
+pushd lib && ./bootstrap && popd
+
+if [ -e config.sub ]; then
+	patch -p1 < config.sub.patch
+fi
