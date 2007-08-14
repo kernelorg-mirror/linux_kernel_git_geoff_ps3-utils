@@ -46,11 +46,11 @@ sbin_PROGRAMS =              \
 
 CLEANFILES = $(composed_bin_scripts)
 
-INCLUDES =                   \
+AM_CPPFLAGS =                \
  $(USER_INCLUDES)            \
  -I$(srcdir)/lib
 
-CFLAGS =                      \
+AM_CFLAGS =                   \
  $(DEBUG_FLAGS)               \
  -g                           \
  -Wall                        \

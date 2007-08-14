@@ -33,11 +33,11 @@ lib_LTLIBRARIES = libps3-utils.la
 include_HEADERS =            \
  $(srcdir)/ps3-flash.h
 
-INCLUDES =                   \
+AM_CPPFLAGS =                \
  $(USER_INCLUDES)            \
  -I$(srcdir)
 
-CFLAGS =                      \
+AM_CFLAGS =                   \
  $(DEBUG_FLAGS)               \
  -g                           \
  -Wall                        \
