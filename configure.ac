@@ -28,7 +28,7 @@ fi
 
 # Setup the debug options.
 AC_ARG_ENABLE(debug, [[  --enable-debug          enable debugging support]])
-DEBUG_FLAGS=
+DEBUG_CFLAGS=
 if test "x${enable_debug}" = "xyes"; then
   DEBUG_CFLAGS="-O1 -DDEBUG"
 fi

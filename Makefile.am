@@ -21,6 +21,7 @@ SUBDIRS = lib
 EXTRA_DIST =                                \
  COPYING                                    \
  INSTALL                                    \
+ $(man_MANS)                                \
  bootstrap                                  \
  config.sub.patch                           \
  $(raw_bin_scripts)                         \
@@ -44,6 +45,9 @@ bin_PROGRAMS =               \
 sbin_PROGRAMS =              \
  ps3-flash-util
 
+man_MANS = \
+ ps3-flash-util.8
+
 CLEANFILES = $(composed_bin_scripts)
 
 AM_CPPFLAGS =                \
@@ -51,7 +55,7 @@ AM_CPPFLAGS =                \
  -I$(srcdir)/lib
 
 AM_CFLAGS =                   \
- $(DEBUG_FLAGS)               \
+ $(DEBUG_CFLAGS)              \
  -g                           \
  -Wall                        \
  -W                           \
