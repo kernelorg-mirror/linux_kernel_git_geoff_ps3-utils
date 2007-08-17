@@ -49,5 +49,5 @@ AM_CFLAGS =                   \
  -Wredundant-decls            \
  -Winline
 
-libps3_utils_la_SOURCES = flash.c
+libps3_utils_la_SOURCES = flash.c flash-db.c
 libps3_utils_la_LDFLAGS = -Wl,--rpath -Wl,$(libdir) -version-info 1:0:0 ${EXTRA_LDFLAGS}

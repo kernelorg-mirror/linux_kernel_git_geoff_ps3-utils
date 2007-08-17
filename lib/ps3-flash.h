@@ -23,6 +23,211 @@
 #define _C5A0A0BE_F815_48A6_BBE0_F553923CEFEE_H
 
 #include <stdint.h>
+#include <stdio.h>
 
+enum {
+	OS_AREA_SEGMENT_SIZE = 0X200,
+};
+
+enum {
+	HEADER_LDR_FORMAT_RAW = 0,
+	HEADER_LDR_FORMAT_GZIP = 1,
+};
+
+/**
+ * struct os_area_header - os area header segment.
+ * @magic_num: Always 'cell_ext_os_area'.
+ * @hdr_version: Header format version number.
+ * @other_os_data_offset: Starting segment number of other os data area.
+ * @ldr_area_offset: Starting segment number of bootloader image area.
+ * @ldr_format: HEADER_LDR_FORMAT flag.
+ * @ldr_size: Size of bootloader image in bytes.
+ *
+ * Note that the docs refer to area offsets.  These are offsets in units of
+ * segments from the start of the os area (top of the header).  These are
+ * better thought of as segment numbers.  The os area of the os area is
+ * reserved for the os image.
+ */
+
+struct os_area_header {
+	int8_t magic_num[16];
+	uint32_t hdr_version;
+	uint32_t other_os_data_offset;
+	uint32_t ldr_area_offset;
+	uint32_t _reserved_1;
+	uint32_t ldr_format;
+	uint32_t ldr_size;
+	uint32_t _reserved_2[6];
+};
+
+enum {
+	PARAM_BOOT_FLAG_GAME_OS = 0,
+	PARAM_BOOT_FLAG_OTHER_OS = 1,
+};
+
+enum {
+	PARAM_CTRL_BUTTON_O_IS_YES = 0,
+	PARAM_CTRL_BUTTON_X_IS_YES = 1,
+};
+
+/**
+ * struct os_area_params - os area params segment.
+ * @boot_flag: User preference of operating system, PARAM_BOOT_FLAG flag.
+ * @num_params: Number of params in this (params) segment.
+ * @rtc_diff: Difference in seconds between 1970 and the ps3 rtc value.
+ * @av_multi_out: User preference of AV output, PARAM_AV_MULTI_OUT flag.
+ * @ctrl_button: User preference of controller button config, PARAM_CTRL_BUTTON
+ *	flag.
+ * @static_ip_addr: User preference of static IP address.
+ * @network_mask: User preference of static network mask.
+ * @default_gateway: User preference of static default gateway.
+ * @dns_primary: User preference of static primary dns server.
+ * @dns_secondary: User preference of static secondary dns server.
+ *
+ * User preference of zero for static_ip_addr means use dhcp.
+ */
+
+struct os_area_params {
+	uint32_t boot_flag;
+	uint32_t _reserved_1[3];
+	uint32_t num_params;
+	uint32_t _reserved_2[3];
+	/* param 0 */
+	int64_t rtc_diff;
+	uint8_t av_multi_out;
+	uint8_t ctrl_button;
+	uint8_t _reserved_3[6];
+	/* param 1 */
+	uint8_t static_ip_addr[4];
+	uint8_t network_mask[4];
+	uint8_t default_gateway[4];
+	uint8_t _reserved_4[4];
+	/* param 2 */
+	uint8_t dns_primary[4];
+	uint8_t dns_secondary[4];
+	uint8_t _reserved_5[8];
+};
+
+#if defined(__cplusplus)
+extern "C" {
+#endif
+
+int os_area_header_read(struct os_area_header *h, FILE *dev);
+int os_area_header_write(const struct os_area_header *h, FILE *dev);
+int os_area_params_read(struct os_area_params *p, FILE *dev);
+int os_area_params_write(const struct os_area_params *p, FILE *dev);
+int os_area_header_verify(const struct os_area_header *h);
+static inline int os_area_fixed_read(struct os_area_header *h,
+	struct os_area_params *p, FILE *dev)
+{
+	int result = os_area_header_read(h, dev);
+	return result ? result : os_area_params_read(p, dev);
+}
+int os_area_set_ldr_format(struct os_area_header *h, FILE *dev,
+	unsigned int value);
+int os_area_set_ldr_size(struct os_area_header *h, FILE *dev,
+	unsigned int value);
+int os_area_set_boot_flag(struct os_area_params *p, FILE *dev,
+	unsigned int value);
+#define os_area_header_debug_dump(_a) os_area_header_dump(_a, __func__, \
+	__LINE__)
+void os_area_header_dump(const struct os_area_header *h, const char *func,
+	int line);
+#define os_area_params_debug_dump(_a) os_area_params_dump(_a, __func__, \
+	__LINE__)
+void os_area_params_dump(const struct os_area_params *p, const char *func,
+	int line);
+
+#if defined(__cplusplus)
+}
+#endif
+
+/* flash db routines */
+
+/**
+ * union os_area_db - Shared flash memory database.
+ * @magic_num: Always '-db-' = 0x2d64622d.
+ * @version: os_area_db format version number.
+ * @index_64: byte offset of the database id index for 64 bit variables.
+ * @count_64: number of usable 64 bit index entries
+ * @index_32: byte offset of the database id index for 32 bit variables.
+ * @count_32: number of usable 32 bit index entries
+ * @index_16: byte offset of the database id index for 164 bit variables.
+ * @count_16: number of usable 16 bit index entries
+ *
+ * Flash rom storage for exclusive use by guests running in the other os lpar.
+ */
+
+union os_area_db {
+	uint8_t raw[OS_AREA_SEGMENT_SIZE];
+	struct {
+		uint32_t magic_num;
+		uint16_t version;
+		uint16_t _reserved_1;
+		uint16_t index_64;
+		uint16_t count_64;
+		uint16_t index_32;
+		uint16_t count_32;
+		uint16_t index_16;
+		uint16_t count_16;
+		uint32_t _reserved_2;
+	} header;
+};
+
+/**
+ * enum os_area_db_owner - Data owners.
+ */
+
+enum os_area_db_owner {
+	OS_AREA_DB_OWNER_LINUX = 1,
+	OS_AREA_DB_OWNER_PETITBOOT = 2,
+	OS_AREA_DB_OWNER_PROTOTYPE = 31,
+};
+
+enum os_area_db_key {
+	OS_AREA_DB_KEY_NONE = 0,
+	OS_AREA_DB_KEY_LDR_CHECK_SUM = 1,
+	OS_AREA_DB_KEY_RTC_DIFF = 2,
+	OS_AREA_DB_KEY_VIDEO_MODE = 3,
+};
+
+struct os_area_db_id {
+	uint8_t owner:5;
+	uint8_t key:3;
+};
+
+#if defined(__cplusplus)
+extern "C" {
+#endif
+
+int os_area_db_read(union os_area_db *db, const struct os_area_header *h,
+		FILE *dev);
+int os_area_db_write(const union os_area_db *db, const struct os_area_header *h,
+	FILE *dev);
+void os_area_db_init(union os_area_db *db);
+int os_area_db_verify(const union os_area_db *db);
+int os_area_db_get(union os_area_db *db, const struct os_area_db_id *id,
+	uint64_t *value);
+int os_area_db_remove(union os_area_db *db, const struct os_area_db_id *id);
+int os_area_db_set_64(union os_area_db *db, const struct os_area_db_id *id,
+	uint64_t value);
+int os_area_db_set_32(union os_area_db *db, const struct os_area_db_id *id,
+	uint32_t value);
+int os_area_db_set_16(union os_area_db *db, const struct os_area_db_id *id,
+	uint16_t value);
+void os_area_db_print(const union os_area_db *db,
+	const struct os_area_db_id *id);
+int os_area_db_format(union os_area_db *db, const struct os_area_header *h,
+	FILE *dev);
+int os_area_db_get_rtc_diff(const union os_area_db *db, uint64_t *rtc_diff);
+int os_area_db_get_video_mode(const union os_area_db *db,
+	unsigned int *video_mode);
+const char *os_area_db_list_owners(void);
+void os_area_db_dump_header(const union os_area_db *db, const char *func,
+	int line);
+
+#if defined(__cplusplus)
+}
+#endif
 
 #endif
