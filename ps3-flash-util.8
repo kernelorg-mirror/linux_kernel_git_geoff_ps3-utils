@@ -1,0 +1,102 @@
+.\" PS3 flash memory utility
+.\"
+.\" Copyright (C) 2006 Sony Computer Entertainment Inc.
+.\" Copyright 2006 Sony Corp.
+.\"
+.\" This library is free software; you can redistribute it and/or
+.\" modify it under the terms of the GNU Library General Public
+.\" License as published by the Free Software Foundation;
+.\" version 2 of the License.
+.\"
+.\" This library is distributed in the hope that it will be useful,
+.\" but WITHOUT ANY WARRANTY; without even the implied warranty of
+.\" MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+.\" Library General Public License for more details.
+.\"
+.\" You should have received a copy of the GNU Library General Public
+.\" License along with this library; if not, write to the Free Software
+.\" Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307 USA
+.\"
+.Dd 16 Aug 2007
+.Dt ps3-flash-util 8
+.Os
+.Sh NAME
+.Nm ps3-flash-util
+.Nd PS3 flash memory utility
+.Sh SYNOPSIS
+.Nm
+.Op Fl hsgorzFLv
+.Op Fl d Ar flash-dev
+.Op Fl w Ar image-file
+.Op Fl P Ar owner Ar key
+.Op Fl D Ar owner Ar key Ar dword
+.Op Fl W Ar owner Ar key Ar word
+.Op Fl H Ar owner Ar key Ar hword
+.Op Fl R Ar owner Ar key
+.Sh DESCRIPTION
+The ps3-flash-util utility is used to operate on the system flash ROM
+of the PS3 game console.
+.Sh OPTIONS
+.Bl -tag -width indent
+.\"
+.It Fl h
+Print a help message.
+.\"
+.It Fl d Ar flash-dev
+Use the flash device node 
+.Ar flash-dev
+(default=/dev/ps3flash).
+.\"
+.It Fl s
+Show the current flash settings.
+.\"
+.It Fl w Ar image-file
+Write the Other OS image 
+.Ar image-file
+to flash memory ('-' for data on stdin).
+.\"
+.It Fl g
+Set the boot flag to Game OS.
+.\"
+.It Fl o
+Set the boot flag to Other OS.
+.\"
+.It Fl r
+Set the compression flag to not compressed.
+.\"
+.It Fl z
+Set the compression flag to gzip compressed.
+.\"
+.It Fl F
+Format (write) an empty Other OS database to flash memory.
+Any existing data in the flash memory will be lost.
+.\"
+.It Fl P Ar owner Ar key
+Print owner:key database entries.  A zero (0) value for owner or key can be
+used as a wildcard to match any owner or key.
+.\"
+.It Fl D Ar owner Ar key Ar dword
+Add or update a 64 bit owner:key database entry.  The
+.Ar dword
+argument supports input matching the scanf "%Li" format specification.
+.\"
+.It Fl W Ar owner Ar key Ar word
+Add or update a 32 bit owner:key database entry.  The
+.Ar word
+argument supports input matching the scanf "%Li" format specification.
+.\"
+.It Fl H Ar owner Ar key Ar half
+Add or update a 16 bit owner:key database entry.  The
+.Ar half
+argument supports input matching the scanf "%Li" format specification.
+.\"
+.It Fl R Ar owner Ar key
+Remove an owner:key entry from the database.
+.\"
+.It Fl v
+Program verbosity level.  The level is additive.
+.El
+.Sh AUTHOR
+Written by Masato Noguchi and Geoff Levand.
+.SH REPORTING BUGS
+Report bugs to Geoff Levand <geoffrey.levand@am.sony.com>.

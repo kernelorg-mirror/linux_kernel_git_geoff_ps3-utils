@@ -22,10 +22,10 @@
 #include "config.h"
 #endif
 #include <stdlib.h>
-#include <stdio.h>
 #include <string.h>
 #include <stdint.h>
 #include <inttypes.h>
+#include <ps3-flash.h>
 
 #define PS3_UTILS_APP_NAME "ps3-flash-util"
 
@@ -36,422 +36,703 @@
 #endif
 
 #if defined(PACKAGE_BUGREPORT)
-#define PS3_UTILS_BUGREPORT "Send bug reports to " PACKAGE_BUGREPORT ".\n\n"
+#define PS3_UTILS_BUGREPORT "Send bug reports to " PACKAGE_BUGREPORT "\n\n"
 #else
 #define PS3_UTILS_BUGREPORT ""
 #endif
 
-#define MIN(a,b) ((a) < (b) ? (a) : (b))
+#if defined(DEBUG)
+#define DBG(_args...) do {printf(_args);} while(0)
+#else
+static inline int __attribute__ ((format (printf, 1, 2)))
+	DBG(const char *fmt, ...) {return 0;}
+#endif
 
-static void print_usage_exit(int r)
-{
-	printf(PS3_UTILS_VERSION);
-	puts("Usage:");
-	puts("  " PS3_UTILS_APP_NAME " [-b|-B] [-g|-r] [boot_loader_img]");
-	puts("  " PS3_UTILS_APP_NAME " -s");
-	puts("  " PS3_UTILS_APP_NAME " -d");
-	puts("");
-	puts("Options:");
-	puts("  -h   print this message");
-	puts("  -s   show current settings");
-	puts("  -d   print difference of clock time between game os and linux");
-	puts("  -b   change boot flag : boot game os");
-	puts("  -B   change boot flag : boot linux");
-	puts("  -g   change boot loader format flag : compressed by gzip");
-	puts("  -r   change boot loader format flag : not compressed");
-	printf(PS3_UTILS_BUGREPORT);
-	exit(r);
-}
-
-static uint_least32_t read_be32(uint8_t *buf)
-{
-	int i;
-	uint_least32_t v = 0;
-	for (i = 0; i < 4; i++) {
-		v <<= 8;
-		v += buf[i];
-	}
-	return v;
-}
-
-static uint_least64_t read_be64(uint8_t *buf)
-{
-	uint_least64_t v;
-	v = read_be32(buf);
-	v <<= 32;
-	v += read_be32(buf+4);
-	return v;
-}
-
-static void write_be32(uint8_t *buf, uint_least32_t v)
-{
-	int i;
-	for (i = 3; i >= 0; i--) {
-		buf[i] = v & 0xff;
-		v >>= 8;
-	}
-}
-
-#define NR_PARAMS_MAX	8
-struct other_os_flash_header
-{
-	uint_least32_t version;
-	uint_least32_t offset1;
-	uint_least32_t offset2;
-
-	uint_least32_t ldr_format;
-	uint_least32_t ldr_size;
-
-	uint_least32_t boot_flag;
-
-	uint_least32_t num_params;
-	uint8_t *param_data;
-};
+static const char flash_dev[] = "/dev/ps3flash";
 
 /**
- * read_header -
- *
- * return value:
- *    0 success
- *    1 no header
- *    2 invalid version number
+ * enum db_op_type - Types of database operations.
  */
 
-static int read_header(uint8_t *buf, struct other_os_flash_header *hdr)
+enum db_op_type {op_undef = 0, op_print, op_remove, op_set_16, op_set_32,
+	op_set_64};
+
+/**
+ * struct db_op_entry - An entry for the db operations list.
+ */
+
+struct db_op_entry {
+	enum db_op_type type;
+	struct os_area_db_id id;
+	uint64_t value;
+	struct db_op_entry *next;
+};
+
+static void print_usage(int verbose)
 {
-	if (memcmp(buf, "cell_ext_os_area", 16) != 0) {
-		return 1;
+	printf(PS3_UTILS_VERSION);
+
+	printf("SYNOPSIS\n");
+	printf("     ps3-flash-util [-hsgorzFLv] [-d flash-dev] [-w image-file] [-P owner key]\n");
+	printf("                    [-D owner key dword] [-W owner key word]\n");
+	printf("                    [-H owner key hword] [-R owner key]\n");
+	printf("\n");
+
+	if (!verbose) {
+		printf(PS3_UTILS_BUGREPORT);
+		return;
 	}
-	hdr->version = read_be32(buf + 0x10);
-	hdr->offset1 = read_be32(buf + 0x14);
-	hdr->offset2 = read_be32(buf + 0x18);
 
-	if (hdr->version != 1) {
-		return 2;
-	}
-
-	hdr->ldr_format	= read_be32(buf + 0x20);
-	hdr->ldr_size	= read_be32(buf + 0x24);
-
-	hdr->boot_flag	= read_be32(buf + 0x200);
-
-	hdr->num_params	= read_be32(buf + 0x210);
-	hdr->param_data = buf + 0x220;
-
-	return 0;
+	printf("OPTIONS\n");
+	printf("     -h      Print a help message.\n");
+	printf("\n");
+	printf("     -d flash-dev\n");
+	printf("             Use the flash device node flash-dev (default=/dev/ps3flash).\n");
+	printf("\n");
+	printf("     -s      Show the current flash settings.\n");
+	printf("\n");
+	printf("     -w image-file\n");
+	printf("             Write the Other OS image image-file to flash memory (’-’ for data\n");
+	printf("             on stdin).\n");
+	printf("\n");
+	printf("     -g      Set the boot flag to Game OS.\n");
+	printf("\n");
+	printf("     -o      Set the boot flag to Other OS.\n");
+	printf("\n");
+	printf("     -r      Set the compression flag to not compressed.\n");
+	printf("\n");
+	printf("     -z      Set the compression flag to gzip compressed.\n");
+	printf("\n");
+	printf("     -F      Format (write) an empty Other OS database to flash memory.  Any\n");
+	printf("             existing data in the flash memory will be lost.\n");
+	printf("\n");
+	printf("     -P owner key\n");
+	printf("             Print owner:key database entries.  A zero (0) value for owner or\n");
+	printf("             key can be used as a wildcard to match any owner or key.\n");
+	printf("\n");
+	printf("     -D owner key dword\n");
+	printf("             Add or update a 64 bit owner:key database entry.  The dword argu-\n");
+	printf("             ment supports input matching the scanf \"%%Li\" format specifica-\n");
+	printf("             tion.\n");
+	printf("\n");
+	printf("     -W owner key word\n");
+	printf("             Add or update a 32 bit owner:key database entry.  The word argu-\n");
+	printf("             ment supports input matching the scanf \"%%Li\" format specifica-\n");
+	printf("             tion.\n");
+	printf("\n");
+	printf("     -H owner key half\n");
+	printf("             Add or update a 16 bit owner:key database entry.  The half argu-\n");
+	printf("             ment supports input matching the scanf \"%%Li\" format specifica-\n");
+	printf("             tion.\n");
+	printf("\n");
+	printf("     -R owner key\n");
+	printf("             Remove an owner:key entry from the database.\n");
+	printf("\n");
+	printf("     -v      Program verbosity level.  The level is additive.\n");
+	printf("\n");
+	printf(PS3_UTILS_BUGREPORT);
 }
 
-static void print_ip_address(struct other_os_flash_header *hdr, int pos)
+/**
+ * enum opt_value - Tri-state options variables.
+ */
+
+enum opt_value {opt_undef = 0, opt_yes, opt_no};
+
+/**
+ * struct opts - User specified options.
+ */
+
+struct opts {
+	unsigned int verbosity;
+	unsigned int show_help;
+	unsigned int show_settings;
+	unsigned int boot_other_os;
+	unsigned int compressed_image;
+	unsigned int db_format;
+	unsigned int db_list_owners;
+	struct db_op_entry* db_op_list;
+	const char *device;
+	const char *image;
+};
+
+static void opts_dump(const struct opts* opts)
 {
-	printf("%"PRId8".%"PRId8".%"PRId8".%"PRId8"\n",
-	       hdr->param_data[pos],
-	       hdr->param_data[pos+1],
-	       hdr->param_data[pos+2],
-	       hdr->param_data[pos+3]);
-}
+	struct db_op_entry *p;
 
-static void show_header(struct other_os_flash_header *hdr)
-{
-	int i, j;
+	DBG("verbosity        %d\n", opts->verbosity);
+	DBG("show_help        %d\n", opts->show_help);
+	DBG("show_settings    %d\n", opts->show_settings);
+	DBG("boot_other_os    %d\n", opts->boot_other_os);
+	DBG("compressed_image %d\n", opts->compressed_image);
+	DBG("db_format        %d\n", opts->db_format);
+	DBG("db_list_owners   %d\n", opts->db_list_owners);
+	DBG("device           %s\n", opts->device);
+	DBG("image            %s\n", opts->image);
 
-	printf("version: 0x%08"PRIxLEAST32"\n", hdr->version);
-	printf("offset1: 0x%08"PRIxLEAST32"\n", hdr->offset1);
-	printf("offset2: 0x%08"PRIxLEAST32"\n", hdr->offset2);
-
-	printf("boot loader format: 0x%08"PRIxLEAST32" : ", hdr->ldr_format);
-	switch(hdr->ldr_format){
-	case 0:  printf("no compressed\n"); break;
-	case 1:  printf("gziped\n"); break;
-	default: printf("(unknown)\n"); break;
-	}
-	printf("boot loader size  : %"PRIdLEAST32, hdr->ldr_size);
-	if (hdr->ldr_size == 0) {
-		printf(" : whole of area\n");
-	} else {
-		printf("\n");
-	}
-
-	printf("boot flag: 0x%08"PRIxLEAST32" : ", hdr->boot_flag);
-	switch(hdr->boot_flag){
-	case 0:  printf("boot game os\n"); break;
-	case 1:  printf("boot linux\n"); break;
-	default: printf("(unknown)\n"); break;
-	}
-
-	printf("num_params: %"PRIxLEAST32"\n", hdr->num_params);
-	for (i = 0; i < (int)MIN(NR_PARAMS_MAX, hdr->num_params); i++) {
-		printf("param_data%d:", i);
-		for (j = 0; j < 16; j++) {
-			printf(" %02"PRIx8, hdr->param_data[i*16+j]);
-		}
-		printf("\n");
-		switch (i) {
-		case 0:
-			printf(" rtc_diff   : %"PRId64"\n",
-			       read_be64(hdr->param_data + 0x00));
-			printf(" video_mode : 0x%02"PRIx8" : ",
-			       hdr->param_data[0x08]);
-			switch (hdr->param_data[0x08]) {
-			case 0:  printf("NTSC\n"); break;
-			case 1:  printf("PAL(RGB)\n"); break;
-			case 2:  printf("PAL(YCbCr)\n"); break;
-			case 3:  printf("SECAM\n"); break;
-			default: printf("(unknown)\n"); break;
-			}
-			printf(" controller : 0x%02"PRIx8" : ",
-			       hdr->param_data[0x09]);
-			switch (hdr->param_data[0x09]) {
-			case 0:  printf("O button means yes\n"); break;
-			case 1:  printf("X button means yes\n"); break;
-			default: printf("(unknown)\n"); break;
-			}
-			break;
-		case 1:
-			printf(" Static IP       : ");
-			print_ip_address(hdr, 0x10);
-			printf(" Network Mask    : ");
-			print_ip_address(hdr, 0x14);
-			printf(" Default Gateway : ");
-			print_ip_address(hdr, 0x18);
-			break;
-		case 2:
-			printf(" DNS Server 1    : ");
-			print_ip_address(hdr, 0x20);
-			printf(" DNS Server 2    : ");
-			print_ip_address(hdr, 0x24);
-			break;
-		}
+	DBG("db_op_list       %p\n", opts->db_op_list);
+	for (p = opts->db_op_list; p; p = p->next) {
+		DBG("  %p: type %d, (%u:%u) = %llu\n", p, p->type, p->id.owner,
+			p->id.key, (unsigned long long)p->value);
 	}
 }
 
-static int show_clock_diff(struct other_os_flash_header *hdr, FILE *file)
+/**
+ * pickup_str - Pickup a string option from the command line.
+ */
+
+static int pickup_str(char *argv[], const char **pp)
 {
-	uint8_t buf[8];
-	int_least64_t diff;
-	long offset;
+	DBG(" -> %s:%d: %s %s\n", __func__, __LINE__, argv[0], argv[1]);
 
-	offset = hdr->offset1 * 0x200;
-
-	if ((fseek(file, offset, SEEK_SET) != 0) ||
-	    (fread(buf, 8, 1, file) < 1)) {
+	if (argv[0][2]) {
+		fprintf(stderr, "bad option: '%c' in '%s'\n", argv[0][2],
+			argv[0]);
 		return -1;
 	}
 
-	diff = (int64_t)(uint64_t)read_be64(hdr->param_data + 0x00)
-		- (int64_t)(uint64_t)read_be64(buf)
-		- (365 * 23 + 366 * 7) * 24 * 60 * 60;
+	if (!argv[1] || (argv[1][0] == '-' && argv[1][1])) {
+		fprintf(stderr, "empty option: -%c in '%s'\n", argv[0][1],
+			argv[0]);
+		return -1;
+	}
 
-	printf("%"PRIdLEAST64"\n", diff);
-	
+	*pp = argv[1];
 	return 0;
+}
+
+/**
+ * pickup_str - Pickup a database option from the command line.
+ */
+
+static int pickup_db_op_entry(char *argv[], enum db_op_type type,
+	unsigned int required, unsigned int optional, struct db_op_entry** list,
+	unsigned int *found)
+{
+	int result;
+	struct db_op_entry e;
+	struct db_op_entry *p;
+	unsigned long long values[3];
+	unsigned int i;
+
+	//DBG(" -> %s:%d: %s\n", __func__, __LINE__, argv[0]);
+
+	*found = 0;
+	memset(&e, 0, sizeof(struct db_op_entry));
+	values[0] = values[1] = values[2] = 0;
+
+	if (argv[0][2]) {
+		fprintf(stderr, "bad option: '%c' in '%s'\n", argv[0][2],
+			argv[0]);
+		return -1;
+	}
+
+	for (i = 0; i < required + optional; i++) {
+		if (!argv[i + 1] || argv[i + 1][0] == '-') {
+			if (required > i) {
+				fprintf(stderr, "missing option: -%c at '%s'\n",
+					argv[0][1], argv[i + 1]);
+				return -1;
+			}
+			break;
+		}
+	
+		result = sscanf(argv[i + 1], "%Li",
+			&values[i]);
+	
+		if (result != 1) {
+			fprintf(stderr, "bad option: -%c at '%s'\n",
+				argv[0][1], argv[i + 1]);
+			return -1;
+		}
+
+		//DBG("%s:%d: (%u) found '%s' => %llu (%llxh)\n", __func__, __LINE__,
+		//	i, argv[i + 1], values[i], values[i]);
+	}
+
+	if(values[0] >= 32) {
+		fprintf(stderr, "bad owner value: %u\n",
+			(unsigned int)values[0]);
+		return -1;
+	}
+
+	if(values[1] >= 8) {
+		fprintf(stderr, "bad key value: %u\n",
+			(unsigned int)values[1]);
+		return -1;
+	}
+
+	*found = i;
+	e.type = type;
+	e.id.owner = values[0];
+	e.id.key = values[1];
+	e.value = values[2];
+
+	DBG("%s:%d: %s (%u:%u) = %llu (%llxh)\n", __func__, __LINE__,
+		argv[0], (unsigned int)e.id.owner, (unsigned int)e.id.key,
+		(unsigned long long)e.value, (unsigned long long)e.value);
+
+	//DBG("%s:%d: *list = %p\n", __func__, __LINE__, *list);
+
+	if (!*list) {
+		/* init list */
+		*list = malloc(sizeof(struct db_op_entry));
+		p = *list;
+		//DBG("%s:%d: init @ %p\n", __func__, __LINE__, p);
+	} else {
+		/* add to list */
+		p = *list;
+		while(p->next)
+			p = p->next;
+		p->next = malloc(sizeof(struct db_op_entry));
+		p = p->next;
+		//DBG("%s:%d: add @ %p\n", __func__, __LINE__, p);
+	}
+
+	*p = e;
+
+	//DBG(" <- %s:%d: (%u) found\n", __func__, __LINE__, *found);
+	return 0;
+}
+
+/**
+ * opts_parse - Parse the command line options.
+ */
+
+static int opts_parse(struct opts* opts, int argc, char *argv[])
+{
+	int result;
+	int got_work = 0;
+	unsigned int count;
+	int i;
+
+	memset(opts, 0, sizeof(struct opts));
+
+	//DBG(" -> %s:%d: argc %d\n", __func__, __LINE__, argc);
+
+	if (argc < 2) {
+		DBG("%s:%d: default\n", __func__, __LINE__);
+		return -1;
+	}
+
+	for (i = 1; i < argc; i++) {
+		const char* p = argv[i];
+
+		if (*p != '-') {
+			DBG("%s:%d: - error\n", __func__, __LINE__);
+			fprintf(stderr, "unknown option: %s\n\n", p);
+			return -1;
+		}
+
+next_opt:
+		p++;
+		switch (*p) {
+		case '\0':
+			//DBG("%s:%d: done\n", __func__, __LINE__);
+			break;
+		case 'h':
+			opts->show_help = opt_yes;
+			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			return 0;
+		case 'd':
+			result = pickup_str(&argv[i], &opts->device);
+			if (result) {
+				fprintf(stderr, "%s:%d: parse failed: -%c\n\n",
+					__func__, __LINE__, *p);
+				return -1;
+			}
+			i++;
+			got_work++;
+			DBG("%s:%d: found %c, device '%s'\n", __func__,
+				__LINE__, *p, opts->device);
+			continue;
+		case 's':
+			opts->show_settings = opt_yes;
+			got_work++;
+			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			goto next_opt;
+		case 'w':
+			result = pickup_str(&argv[i], &opts->image);
+			if (result) {
+				fprintf(stderr, "%s:%d: parse failed: -%c\n\n",
+					__func__, __LINE__, *p);
+				return -1;
+			}
+			i++;
+			got_work++;
+			DBG("%s:%d: found %c, image '%s'\n", __func__,
+				__LINE__, *p, opts->image);
+			continue;
+		case 'g':
+			opts->boot_other_os = opt_no;
+			got_work++;
+			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			goto next_opt;
+		case 'o':
+			opts->boot_other_os = opt_yes;
+			got_work++;
+			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			goto next_opt;
+		case 'z':
+			opts->compressed_image = opt_yes;
+			got_work++;
+			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			goto next_opt;
+		case 'r':
+			opts->compressed_image = opt_no;
+			got_work++;
+			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			goto next_opt;
+		case 'F':
+			opts->db_format = opt_yes;
+			got_work++;
+			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			goto next_opt;
+		case 'P':
+			result = pickup_db_op_entry(&argv[i], op_print, 2, 0,
+				&opts->db_op_list, &count);
+			if (result) {
+				fprintf(stderr, "%s:%d: parse failed: -%c\n\n",
+					__func__, __LINE__, *p);
+				return -1;
+			}
+			i += count;
+			got_work++;
+			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			goto next_opt;
+		case 'D':
+			result = pickup_db_op_entry(&argv[i], op_set_64, 3, 0,
+				&opts->db_op_list, &count);
+			if (result) {
+				fprintf(stderr, "%s:%d: parse failed: -%c\n\n",
+					__func__, __LINE__, *p);
+				return -1;
+			}
+			i += count;
+			got_work++;
+			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			goto next_opt;
+		case 'W':
+			result = pickup_db_op_entry(&argv[i], op_set_32, 3, 0,
+				&opts->db_op_list, &count);
+			if (result) {
+				fprintf(stderr, "parse failed: -%c\n\n", *p);
+				return -1;
+			}
+			i += count;
+			got_work++;
+			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			goto next_opt;
+		case 'H':
+			result = pickup_db_op_entry(&argv[i], op_set_16, 3, 0,
+				&opts->db_op_list, &count);
+			if (result) {
+				fprintf(stderr, "%s:%d: parse failed: -%c\n\n",
+					__func__, __LINE__, *p);
+				return -1;
+			}
+			i += count;
+			got_work++;
+			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			goto next_opt;
+		case 'R':
+			result = pickup_db_op_entry(&argv[i], op_remove, 2, 0,
+				&opts->db_op_list, &count);
+			if (result) {
+				fprintf(stderr, "%s:%d: parse failed: -%c\n\n",
+					__func__, __LINE__, *p);
+				return -1;
+			}
+			i += count;
+			got_work++;
+			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			goto next_opt;
+		case 'L':
+			opts->db_list_owners = opt_yes;
+			got_work++;
+			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			goto next_opt;
+		case 'v':
+			opts->verbosity++;
+			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			goto next_opt;
+		default:
+			fprintf(stderr, "unknown option: -%c\n\n", *p);
+			return -1;
+		}
+	}
+	//DBG(" <- %s:%d\n", __func__, __LINE__);
+	return got_work ? 0 : -1;
+}
+
+static void show_settings(const struct os_area_header *h,
+	const struct os_area_params *p, const union os_area_db *db)
+{
+	printf(PS3_UTILS_VERSION);
+	os_area_header_dump(h, " header ", 1);
+	os_area_params_dump(p, " param  ", 2);
+
+	if (!db)
+		printf(" db     :3: not found\n");
+	else
+		os_area_db_dump_header(db,    " db     ", 3);
+}
+
+static int write_image(FILE *dev, struct os_area_header *h,
+	const char *image)
+{
+	int result;
+	FILE *img;
+	long flash_size;
+	size_t image_size;
+	size_t bytes;
+	void* buf;
+
+	if (image[0] == '-' && image[1] == '\0') {
+		DBG("%s:%d: read on stdin\n", __func__, __LINE__);
+		img = stdin;
+	} else
+		img = fopen(image, "r");
+
+	if (!img) {
+		fprintf(stderr, "%s:%d: fopen failed: '%s'\n", __func__,
+			__LINE__, image);
+		perror(0);
+		return -1;
+	}
+
+	result = fseek(dev, 0, SEEK_END);
+
+	if (result) {
+		fprintf(stderr, "%s:%d: fseek failed: '%s'\n", __func__,
+			__LINE__, image);
+		perror(0);
+		return -1;
+	}
+
+	flash_size = ftell(dev) - h->ldr_area_offset * OS_AREA_SEGMENT_SIZE;
+
+	DBG("%s:%d: flash_size %lxh\n", __func__, __LINE__, flash_size);
+
+	buf = malloc(flash_size);
+
+	if (!buf) {
+		fprintf(stderr, "%s:%d: malloc failed: '%s'\n", __func__,
+			__LINE__, image);
+		perror(0);
+		return -1;
+	}
+
+	image_size = fread(buf, 1, flash_size, img);
+	fclose(img);
+
+	DBG("%s:%d: image_size %xh\n", __func__, __LINE__,
+		(unsigned int)image_size);
+
+	if ((long)image_size > flash_size) {
+		fprintf(stderr, "%s:%d: image-file %s too big.\n",
+			__func__, __LINE__, image);
+		perror(0);
+		return -1;
+	}
+
+	result = fseek(dev, h->ldr_area_offset * OS_AREA_SEGMENT_SIZE,
+		SEEK_SET);
+
+	if (result) {
+		fprintf(stderr, "%s:%d: seek error: ldr_area_offset.\n",
+			__func__, __LINE__);
+		perror(0);
+		return -1;
+	}
+
+	bytes = fwrite(buf, 1, image_size, dev);
+
+	if (bytes < image_size) {
+		fprintf(stderr, "%s:%d: fwrite error: image-file.\n",
+			__func__, __LINE__);
+		perror(0);
+		return -1;
+	}
+
+	result = os_area_set_ldr_size(h, dev, image_size);
+
+	if (result) {
+		fprintf(stderr, "%s:%d: os_area_set_ldr_size failed.\n",
+			__func__, __LINE__);
+		perror(0);
+		return -1;
+	}
+
+	fprintf(stderr, "wrote image to flash (%xh bytes).\n",
+		(unsigned int)image_size);
+	
+free(buf);
+	return result;
+}
+
+static void db_list_owners(void)
+{
+	printf(PS3_UTILS_VERSION);
+	printf("%s\n", os_area_db_list_owners());
+}
+
+static int process_op_list(const struct db_op_entry* db_op_list,
+	union os_area_db *db, const struct os_area_header *h, FILE *dev)
+{
+	int result = 0;
+	const struct db_op_entry* e;
+	int need_write = 0;
+
+	for (e = db_op_list; e; e = e->next) {
+		DBG("%s:%d: %p: type %d, (%u:%u) = %llu\n", __func__, __LINE__,
+			e, e->type, e->id.owner, e->id.key,
+			(unsigned long long)e->value);
+
+		switch(e->type) {
+		case op_print:
+			os_area_db_print(db, &e->id);
+			break;
+		case op_remove:
+			result = os_area_db_remove(db, &e->id);
+			need_write = !result;
+			break;
+		case op_set_64:
+			result = os_area_db_set_64(db, &e->id, e->value);
+			need_write = !result;
+			break;
+		case op_set_32:
+			result = os_area_db_set_32(db, &e->id, e->value);
+			need_write = !result;
+			break;
+		case op_set_16:
+			result = os_area_db_set_16(db, &e->id, e->value);
+			need_write = !result;
+			break;
+		default:
+			DBG("%s:%d: unknown type %d\n", __func__, __LINE__,
+				e->type);
+			result = -1;
+			break;
+		}
+
+		if (result) {
+			fprintf(stderr, "%s:%d: process_op_list failed\n",
+				__func__, __LINE__);
+			return -1;
+		}
+	}
+
+	if (need_write) {
+		os_area_db_write(db, h, dev);
+		result = os_area_db_read(db, h, dev);
+		
+		if (result)
+			fprintf(stderr, "%s:%d: process_op_list failed\n",
+				__func__, __LINE__);
+	}
+
+	return result;
 }
 
 int main(int argc, char *argv[])
 {
-	int i;
-	char *p;
+	int result;
+	int found_db;
+	struct opts opts;
+	struct os_area_header header;
+	struct os_area_params params;
+	union os_area_db db;
+	FILE *dev;
+	FILE *img = NULL;
 
-	int n_flag = -1;
-	int n_file = 0;
-	int b_show = 0;
-	int n_format = -1;
-	static const char flash_dev[] = "/dev/ps3flash";
+	result = opts_parse(&opts, argc, argv);
 
-	int ret = 0;
-	FILE *file = NULL;
-	unsigned long size;
-
-	uint8_t hdr_buf[0x400];
-	struct other_os_flash_header hdr;
-
-	uint8_t *ldr_buf = NULL;
-	unsigned long ldr_size = 0;
-
-	/* parse options */
-
-	if (argc < 1) {
-		print_usage_exit(1);
+	if (result) {
+		print_usage(1);
+		exit(1);
 	}
 
-	if (argc == 1)
-		print_usage_exit(0);
+	if (opts.verbosity >= 3)
+		opts_dump(&opts);
 
-	for (i = 1; i < argc; i++) {
-		p = argv[i];
-		if (*p == '-') {
-			p++;
-			if (*p == '\0') {
-				/* boot loader read from stdin */
-				if (n_file != 0) {
-					print_usage_exit(1);
-				}
-				n_file = -1;
-				continue;
-			}
-			do {
-				/* one letter options */
-				if (*p == 'b') {
-					if (n_flag >= 0) 
-						print_usage_exit(1);
-					n_flag = 0;
-				} else if (*p == 'B') {
-					if (n_flag >= 0)
-						print_usage_exit(1);
-					n_flag = 1;
-				} else if (*p == 's') {
-					if (b_show > 0)
-						print_usage_exit(1);
-					b_show = 1;
-				} else if (*p == 'd') {
-					if (b_show > 0)
-						print_usage_exit(1);
-					b_show = 2;
- 				} else if (*p == 'g') {
-					if (n_format >= 0)
-						print_usage_exit(1);
-					n_format = 1;
-				} else if (*p == 'r') {
-					if (n_format >= 0)
-						print_usage_exit(1);
-					n_format = 0;
-				} else if (*p == 'h') {
-						print_usage_exit(0);
-					n_format = 0;
-				} else {
-					printf("unknown option: -%s\n", p);
-					print_usage_exit(1);
-				}
-			} while (*++p != '\0');
-		} else if (n_file == 0) {
-			/* boot loader file name */
-			n_file = i;
-		} else {
-			print_usage_exit(1);
+	if (opts.show_help) {
+		print_usage(opts.verbosity);
+		exit(0);
+	}
+
+	if (opts.db_list_owners)
+		db_list_owners();
+
+	opts.device = opts.device ? opts.device : flash_dev;
+	dev = fopen(opts.device, "r+");
+
+	if (!dev) {
+		fprintf(stderr, "%s:%d: fopen failed: '%s' ", __func__,
+			__LINE__, opts.device);
+		perror(0);
+		exit(1);
+	}
+
+	result = os_area_fixed_read(&header, &params, dev);
+
+	if (result) {
+		fprintf(stderr, "%s:%d: os_area_read_hp error.\n", __func__,
+			__LINE__);
+		exit(1);
+	}
+
+	if (opts.db_format) {
+		result = os_area_db_format(&db, &header, dev);
+		if (result) {
+			fprintf(stderr, "%s:%d: db_format failed.\n",
+				__func__, __LINE__);
+			exit(1);
 		}
 	}
 
-	if ((b_show && (n_file || n_flag >= 0 || n_format >= 0))) {
-		print_usage_exit(1);
-	}
+	found_db = !os_area_db_read(&db, &header, dev);
+	
+	if (opts.show_settings)
+		show_settings(&header, &params, found_db ? &db : NULL);
 
-	/* read and check header*/
-	file = fopen(flash_dev, "r+");
-	if (file == NULL) {
-		perror(flash_dev);
-		ret = 2;
-		goto end;
-	}
-	if (fread(hdr_buf, 0x200, 2, file) < 2) {
-		perror(flash_dev);
-		ret = 3;
-		goto end;
-	}
-	ret = read_header(hdr_buf, &hdr);
-	if (ret != 0) {
-		printf("invalid format\n");
-		ret += 3;
-		goto end;
-	}
-	if (fseek(file, 0, SEEK_END) != 0) {
-		perror(flash_dev);
-		ret = 6;
-		goto end;
-	}
-	size = ftell(file);
-	if (hdr.offset1 > hdr.offset2 ||
-	    hdr.offset2 * 0x200 > size) {
-		printf("invalid offset value\n");
-		ret = 7;
-		goto end;
-	}
-
-	/* show info */
-	if (b_show == 1) {
-		show_header(&hdr);
-	} else if (b_show == 2) {
-		if (show_clock_diff(&hdr, file)) {
-			perror(flash_dev);
-			ret = 15;
-			goto end;
+	if (opts.image) {
+		result = write_image(dev, &header, opts.image);
+		if (result) {
+			fprintf(stderr, "%s:%d: write_image failed: '%s'\n",
+				__func__, __LINE__, opts.image);
+			exit(1);
 		}
 	}
 
-	/* read file */
-	if (n_file != 0) {
-		FILE *ldrfile = stdin;
-
-		ldr_buf = malloc(size);
-		if (ldr_buf == NULL) {
-			perror(argv[0]);
-			ret = 8;
-			goto end;
-		}
-
-		if (n_file >= 1) {
-			ldrfile = fopen(argv[n_file], "r");
-			if (ldrfile == NULL) {
-				perror(argv[n_file]);
-				ret = 9;
-				goto end;
-			}
-		}
-
-		ldr_size = fread(ldr_buf, 1, size, ldrfile);
-		fclose(ldrfile);
-
-		if (ldr_size > size - 0x200 * hdr.offset2) {
-			printf("boot loader is too large.\n");
-			ret = 10;
-			goto end;
+	if (opts.compressed_image) {
+		result = os_area_set_ldr_format(&header, dev,
+			opts.compressed_image == opt_yes);
+		if (result) {
+			fprintf(stderr, "%s:%d: set_compress_flag failed.\n",
+				__func__, __LINE__);
+			exit(1);
 		}
 	}
 
-	/* change boot flag */
-	if (n_flag >= 0) {
-		write_be32(hdr_buf + 0x200, n_flag);
-		if ((fseek(file, 0x200, SEEK_SET) != 0) ||
-		    (fwrite(hdr_buf + 0x200, 4, 1, file) < 1)) {
-			perror(flash_dev);
-			ret = 11;
-			goto end;
+	if (opts.boot_other_os) {
+		result = os_area_set_boot_flag(&params, dev,
+			opts.boot_other_os == opt_yes);
+		if (result) {
+			fprintf(stderr, "%s:%d: set_boot_flag failed.\n",
+				__func__, __LINE__);
+			exit(1);
 		}
-		printf("boot flag changed.\n");
 	}
 
-	/* change boot loader format flag */
-	if (n_format >= 0) {
-		write_be32(hdr_buf + 0x20, n_format);
-		if ((fseek(file, 0x20, SEEK_SET) != 0) ||
-		    (fwrite(hdr_buf + 0x20, 4, 1, file) < 1)) {
-			perror(flash_dev);
-			ret = 12;
-			goto end;
+	if (opts.db_op_list) {
+		result = process_op_list(opts.db_op_list, &db, &header, dev);
+
+		if (result) {
+			fprintf(stderr, "%s:%d: process_op_list failed.\n",
+				__func__, __LINE__);
+			exit(1);
 		}
-		printf("boot loader format changed.\n");
 	}
-
-	/* write boot loader */
-	if (n_file != 0) {
-		if ((fseek(file, hdr.offset2 * 0x200, SEEK_SET) != 0) ||
-		    (fwrite(ldr_buf, ldr_size, 1, file) < 1)) {
-			perror(flash_dev);
-			ret = 13;
-			goto end;
-		}
-		write_be32(hdr_buf + 0x24, ldr_size);
-		if ((fseek(file, 0x24, SEEK_SET) != 0) ||
-		    (fwrite(hdr_buf + 0x24, 4, 1, file) < 1)) {
-			perror(flash_dev);
-			ret = 14;
-			goto end;
-		}
-		printf("new boot loader wrote(%ld bytes).\n", ldr_size);
-	}
-
- end:
-	/* clean up */
-	if (ldr_buf != NULL) free(ldr_buf);
-	if (file != NULL) fclose(file);
-
-	return ret;
+	return 0;
 }
