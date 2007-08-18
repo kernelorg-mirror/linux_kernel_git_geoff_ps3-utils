@@ -26,6 +26,7 @@ autom4te.cache
 config.guess
 config.h.in
 config.sub
+configure.ac
 configure
 depcomp
 install-sh

@@ -17,6 +17,21 @@
 # Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
 set -x
+
+extra_version=
+
+# Check for git
+if head=$(git rev-parse --verify HEAD 2>/dev/null); then
+	extra_version=$(printf '%s%s' -g ${head} | cut -c1-10)
+
+	# uncommitted changes?
+	if git diff-index HEAD | read dummy; then
+		extra_version=`printf '%s%s' ${extra_version} -dirty`
+	fi
+fi
+
+sed -e s,@version@,${extra_version},g configure.ac.in > configure.ac
+
 aclocal
 libtoolize --force --copy
 autoheader
