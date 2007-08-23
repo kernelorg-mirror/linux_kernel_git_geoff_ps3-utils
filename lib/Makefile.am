@@ -31,7 +31,8 @@ MAINTAINERCLEANFILES = Makefile.in
 lib_LTLIBRARIES = libps3-utils.la
 
 include_HEADERS =            \
- $(srcdir)/ps3-flash.h
+ $(srcdir)/ps3-flash.h       \
+ $(srcdir)/ps3-av.h
 
 AM_CPPFLAGS =                \
  $(USER_INCLUDES)            \
