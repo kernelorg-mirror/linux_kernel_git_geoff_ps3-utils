@@ -29,7 +29,7 @@ enum {
 	OS_AREA_SEGMENT_SIZE = 0X200,
 };
 
-enum {
+enum os_area_ldr_format {
 	HEADER_LDR_FORMAT_RAW = 0,
 	HEADER_LDR_FORMAT_GZIP = 1,
 };
@@ -60,7 +60,7 @@ struct os_area_header {
 	uint32_t _reserved_2[6];
 };
 
-enum {
+enum os_area_boot_flag {
 	PARAM_BOOT_FLAG_GAME_OS = 0,
 	PARAM_BOOT_FLAG_OTHER_OS = 1,
 };
@@ -116,6 +116,7 @@ int os_area_header_read(struct os_area_header *h, FILE *dev);
 int os_area_header_write(const struct os_area_header *h, FILE *dev);
 int os_area_params_read(struct os_area_params *p, FILE *dev);
 int os_area_params_write(const struct os_area_params *p, FILE *dev);
+int os_area_image_write(FILE *image, struct os_area_header *h, FILE *dev);
 int os_area_header_verify(const struct os_area_header *h);
 static inline int os_area_fixed_read(struct os_area_header *h,
 	struct os_area_params *p, FILE *dev)
@@ -124,11 +125,11 @@ static inline int os_area_fixed_read(struct os_area_header *h,
 	return result ? result : os_area_params_read(p, dev);
 }
 int os_area_set_ldr_format(struct os_area_header *h, FILE *dev,
-	unsigned int value);
+	enum os_area_ldr_format value);
 int os_area_set_ldr_size(struct os_area_header *h, FILE *dev,
 	unsigned int value);
 int os_area_set_boot_flag(struct os_area_params *p, FILE *dev,
-	unsigned int value);
+	enum os_area_boot_flag value);
 #define os_area_header_debug_dump(_a) os_area_header_dump(_a, __func__, \
 	__LINE__)
 void os_area_header_dump(const struct os_area_header *h, const char *func,
@@ -152,7 +153,7 @@ void os_area_params_dump(const struct os_area_params *p, const char *func,
  * @count_64: number of usable 64 bit index entries
  * @index_32: byte offset of the database id index for 32 bit variables.
  * @count_32: number of usable 32 bit index entries
- * @index_16: byte offset of the database id index for 164 bit variables.
+ * @index_16: byte offset of the database id index for 16 bit variables.
  * @count_16: number of usable 16 bit index entries
  *
  * Flash rom storage for exclusive use by guests running in the other os lpar.

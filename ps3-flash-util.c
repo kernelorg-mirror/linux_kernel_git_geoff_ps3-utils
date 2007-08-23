@@ -483,10 +483,6 @@ static int write_image(FILE *dev, struct os_area_header *h,
 {
 	int result;
 	FILE *img;
-	long flash_size;
-	size_t image_size;
-	size_t bytes;
-	void* buf;
 
 	if (image[0] == '-' && image[1] == '\0') {
 		DBG("%s:%d: read on stdin\n", __func__, __LINE__);
@@ -501,73 +497,8 @@ static int write_image(FILE *dev, struct os_area_header *h,
 		return -1;
 	}
 
-	result = fseek(dev, 0, SEEK_END);
+	result = os_area_image_write(img, h, dev);
 
-	if (result) {
-		fprintf(stderr, "%s:%d: fseek failed: '%s'\n", __func__,
-			__LINE__, image);
-		perror(0);
-		return -1;
-	}
-
-	flash_size = ftell(dev) - h->ldr_area_offset * OS_AREA_SEGMENT_SIZE;
-
-	DBG("%s:%d: flash_size %lxh\n", __func__, __LINE__, flash_size);
-
-	buf = malloc(flash_size);
-
-	if (!buf) {
-		fprintf(stderr, "%s:%d: malloc failed: '%s'\n", __func__,
-			__LINE__, image);
-		perror(0);
-		return -1;
-	}
-
-	image_size = fread(buf, 1, flash_size, img);
-	fclose(img);
-
-	DBG("%s:%d: image_size %xh\n", __func__, __LINE__,
-		(unsigned int)image_size);
-
-	if ((long)image_size > flash_size) {
-		fprintf(stderr, "%s:%d: image-file %s too big.\n",
-			__func__, __LINE__, image);
-		perror(0);
-		return -1;
-	}
-
-	result = fseek(dev, h->ldr_area_offset * OS_AREA_SEGMENT_SIZE,
-		SEEK_SET);
-
-	if (result) {
-		fprintf(stderr, "%s:%d: seek error: ldr_area_offset.\n",
-			__func__, __LINE__);
-		perror(0);
-		return -1;
-	}
-
-	bytes = fwrite(buf, 1, image_size, dev);
-
-	if (bytes < image_size) {
-		fprintf(stderr, "%s:%d: fwrite error: image-file.\n",
-			__func__, __LINE__);
-		perror(0);
-		return -1;
-	}
-
-	result = os_area_set_ldr_size(h, dev, image_size);
-
-	if (result) {
-		fprintf(stderr, "%s:%d: os_area_set_ldr_size failed.\n",
-			__func__, __LINE__);
-		perror(0);
-		return -1;
-	}
-
-	fprintf(stderr, "wrote image to flash (%xh bytes).\n",
-		(unsigned int)image_size);
-	
-free(buf);
 	return result;
 }
 
@@ -644,7 +575,6 @@ int main(int argc, char *argv[])
 	struct os_area_params params;
 	union os_area_db db;
 	FILE *dev;
-	FILE *img = NULL;
 
 	result = opts_parse(&opts, argc, argv);
 

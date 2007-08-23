@@ -19,6 +19,7 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307 USA
  */
 
+#include <stdlib.h>
 #include <string.h>
 #include "ps3-flash.h"
 
@@ -185,6 +186,89 @@ int os_area_params_write(const struct os_area_params *p, FILE *dev)
 	return 0;
 }
 
+/**
+ * os_area_image_write - Write the other os boot image.
+ */
+
+int os_area_image_write(FILE *image, struct os_area_header *h, FILE *dev)
+{
+	int result;
+	long flash_size;
+	size_t image_size;
+	size_t bytes;
+	void* buf;
+
+	result = fseek(dev, 0, SEEK_END);
+
+	if (result) {
+		fprintf(stderr, "%s:%d: fseek failed\n", __func__, __LINE__);
+		perror(0);
+		return -1;
+	}
+
+	flash_size = ftell(dev) - h->ldr_area_offset * OS_AREA_SEGMENT_SIZE;
+
+	DBG("%s:%d: flash_size %lxh\n", __func__, __LINE__, flash_size);
+
+	buf = malloc(flash_size);
+
+	if (!buf) {
+		fprintf(stderr, "%s:%d: malloc failed\n", __func__, __LINE__);
+		perror(0);
+		return -1;
+	}
+
+	image_size = fread(buf, 1, flash_size, image);
+
+	DBG("%s:%d: image_size %xh\n", __func__, __LINE__,
+		(unsigned int)image_size);
+
+	if ((long)image_size > flash_size) {
+		fprintf(stderr, "%s:%d: image-file too big.\n", __func__,
+			__LINE__);
+		perror(0);
+		return -1;
+	}
+
+	result = fseek(dev, h->ldr_area_offset * OS_AREA_SEGMENT_SIZE,
+		SEEK_SET);
+
+	if (result) {
+		fprintf(stderr, "%s:%d: seek error: ldr_area_offset.\n",
+			__func__, __LINE__);
+		perror(0);
+		return -1;
+	}
+
+	bytes = fwrite(buf, 1, image_size, dev);
+
+	if (bytes < image_size) {
+		fprintf(stderr, "%s:%d: fwrite error: image-file.\n",
+			__func__, __LINE__);
+		perror(0);
+		return -1;
+	}
+
+	result = os_area_set_ldr_size(h, dev, image_size);
+
+	if (result) {
+		fprintf(stderr, "%s:%d: os_area_set_ldr_size failed.\n",
+			__func__, __LINE__);
+		perror(0);
+		return -1;
+	}
+
+	fprintf(stderr, "wrote image to flash (%xh bytes).\n",
+		(unsigned int)image_size);
+	
+free(buf);
+	return result;
+}
+
+/**
+ * os_area_header_verify - Verify the firmware defined header.
+ */
+
 int os_area_header_verify(const struct os_area_header *h)
 {
 	if (memcmp(h->magic_num, "cell_ext_os_area", 16)) {
@@ -207,8 +291,13 @@ int os_area_header_verify(const struct os_area_header *h)
 	return 0;
 }
 
+/**
+ * os_area_set_ldr_format - Set the data format of the other os boot image.
+ * @value: Specifies the format of the os boot image, one of enum ldr_format.
+ */
+
 int os_area_set_ldr_format(struct os_area_header *h, FILE *dev,
-	unsigned int value)
+	enum os_area_ldr_format value)
 {
 	int result;
 
@@ -219,7 +308,8 @@ int os_area_set_ldr_format(struct os_area_header *h, FILE *dev,
 	if (h->ldr_format == (uint32_t)value)
 		return 0;
 
-	h->ldr_format = (uint32_t)value ? 1 : 0; /* for now just flatten to 1 */
+	h->ldr_format = (uint32_t)value ? HEADER_LDR_FORMAT_GZIP
+		: HEADER_LDR_FORMAT_RAW; /* for now just flatten to gzip */
 
 	os_area_header_write(h, dev);
 	result = os_area_header_read(h, dev);
@@ -229,6 +319,11 @@ int os_area_set_ldr_format(struct os_area_header *h, FILE *dev,
 			__func__, __LINE__);
 	return result;
 }
+
+/**
+ * os_area_set_ldr_size - Set the size in bytes of the other os boot image.
+ * @value: Size in bytes.
+ */
 
 int os_area_set_ldr_size(struct os_area_header *h, FILE *dev,
 	unsigned int value)
@@ -253,8 +348,13 @@ int os_area_set_ldr_size(struct os_area_header *h, FILE *dev,
 	return result;
 }
 
+/**
+ * os_area_set_boot_flag - Set the system boot flag.
+ * @value: Boot flag value, one of enum os_area_boot_flag.
+ */
+
 int os_area_set_boot_flag(struct os_area_params *p, FILE *dev,
-	unsigned int value)
+	enum os_area_boot_flag value)
 {
 	int result;
 
@@ -265,7 +365,8 @@ int os_area_set_boot_flag(struct os_area_params *p, FILE *dev,
 	if (p->boot_flag == (uint32_t)value)
 		return 0;
 
-	p->boot_flag = (uint32_t)value ? 1 : 0; /* for now just flatten to 1 */
+	p->boot_flag = (uint32_t)value ? PARAM_BOOT_FLAG_OTHER_OS
+		: PARAM_BOOT_FLAG_GAME_OS; /* for now just flatten to otheros */
 
 	os_area_params_write(p, dev);
 	result = os_area_params_read(p, dev);
