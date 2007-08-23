@@ -1,4 +1,4 @@
-#! /bin/sh
+#! /bin/bash
 # bootstrap -- Use this script to create generated files from a VCS checkout
 # Copyright (C) 2000 Gary V. Vaughan
 #
@@ -16,21 +16,38 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 
-set -x
+version="2"
+months="Jan:01 Feb:02 Mar:03 Apr:04 May:05 Jun:06 Jul:07 Aug:08\
+ Sep:09 Oct:10 Nov:11 Dec:12"
 
-extra_version=
+# Use git commit revision for package version
 
-# Check for git
-if head=$(git rev-parse --verify HEAD 2>/dev/null); then
-	extra_version=$(printf '%s%s' -g ${head} | cut -c1-10)
+if head=$(git rev-parse --short --verify HEAD 2>/dev/null); then
+
+	date=$(git-log --pretty=format:"%cD" -1 HEAD)
+
+	# date='Fri, 17 Aug 2007 19:36:06 -0700'
+
+	date=${date##*, }
+	date=${date% [0-9][0-9]:*}
+	day=${date%* [A-Z][a-z][a-z] *}
+	year=${date##* [A-Z][a-z][a-z] 20}
+	month=${date##${day} }
+	month=${month%% 20${year}}
+	month=${months##*${month}:}
+	month=${month%% *}
+
+	version=$(printf '%s.%s.%s-%s%s' ${year} ${month} ${day} g ${head})
 
 	# uncommitted changes?
 	if git diff-index HEAD | read dummy; then
-		extra_version=`printf '%s%s' ${extra_version} -dirty`
+		version=`printf '%s%s' ${version} -dirty`
 	fi
 fi
 
-sed -e s,@version@,${extra_version},g configure.ac.in > configure.ac
+set -x
+
+sed -e s,@version@,${version},g configure.ac.in > configure.ac
 
 aclocal
 libtoolize --force --copy
