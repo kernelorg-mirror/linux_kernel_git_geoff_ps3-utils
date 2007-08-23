@@ -388,8 +388,8 @@ void os_area_header_dump(const struct os_area_header *h, const char *func,
 		h->other_os_data_offset);
 	printf("%s:%d: h.ldr_area_offset: %u\n", func, line,
 		h->ldr_area_offset);
-	printf("%s:%d: h.ldr_format:      %u\n", func, line,
-		h->ldr_format);
+	printf("%s:%d: h.ldr_format:      %u (%s)\n", func, line,
+		h->ldr_format, (h->ldr_format ? "gzip" : "raw"));
 	printf("%s:%d: h.ldr_size:        %xh\n", func, line,
 		h->ldr_size);
 }
@@ -397,7 +397,8 @@ void os_area_header_dump(const struct os_area_header *h, const char *func,
 void os_area_params_dump(const struct os_area_params *p, const char *func,
 	int line)
 {
-	printf("%s:%d: p.boot_flag:       %u\n", func, line, p->boot_flag);
+	printf("%s:%d: p.boot_flag:       %u (%s)\n", func, line, p->boot_flag,
+		(p->boot_flag ? "other-os" : "game-os"));
 	printf("%s:%d: p.num_params:      %u\n", func, line, p->num_params);
 	printf("%s:%d: p.rtc_diff         %lld\n", func, line,
 		(long long)p->rtc_diff);

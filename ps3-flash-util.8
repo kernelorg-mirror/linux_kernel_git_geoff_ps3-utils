@@ -31,7 +31,7 @@
 .Op Fl P Ar owner Ar key
 .Op Fl D Ar owner Ar key Ar dword
 .Op Fl W Ar owner Ar key Ar word
-.Op Fl H Ar owner Ar key Ar hword
+.Op Fl H Ar owner Ar key Ar half
 .Op Fl R Ar owner Ar key
 .Sh DESCRIPTION
 The ps3-flash-util utility is used to operate on the system flash ROM
@@ -40,7 +40,9 @@ of the PS3 game console.
 .Bl -tag -width indent
 .\"
 .It Fl h
-Print a help message.
+Print a help message.  Use
+.Fl hv
+for a more detailed message.
 .\"
 .It Fl d Ar flash-dev
 Use the flash device node 
@@ -62,7 +64,7 @@ Set the boot flag to Game OS.
 Set the boot flag to Other OS.
 .\"
 .It Fl r
-Set the compression flag to not compressed.
+Set the compression flag to raw (not compressed).
 .\"
 .It Fl z
 Set the compression flag to gzip compressed.
