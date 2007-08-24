@@ -125,7 +125,7 @@ static void opts_dump(const struct opts* opts)
 }
 
 static void show_settings(const struct os_area_header *h,
-	const struct os_area_params *p, const union os_area_db *db)
+	const struct os_area_params *p, const struct os_area_db *db)
 {
 	printf(PS3_UTILS_VERSION);
 	os_area_header_dump(h, " header ", 1);
@@ -161,8 +161,11 @@ static int write_image(FILE *dev, struct os_area_header *h, const char *image)
 
 static void db_list_owners(void)
 {
+	char s[2048];
+
+	os_area_db_list_owners(s, sizeof(s));
 	printf(PS3_UTILS_VERSION);
-	printf("%s\n", os_area_db_list_owners());
+	printf("%s\n", s);
 }
 
 /**
@@ -440,7 +443,7 @@ next_opt:
 }
 
 static int process_op_list(const struct db_op_entry* db_op_list,
-	union os_area_db *db, const struct os_area_header *h, FILE *dev)
+	struct os_area_db *db, const struct os_area_header *h, FILE *dev)
 {
 	int result = 0;
 	const struct db_op_entry* e;
@@ -504,7 +507,7 @@ int main(int argc, char *argv[])
 	struct opts opts;
 	struct os_area_header header;
 	struct os_area_params params;
-	union os_area_db db;
+	struct os_area_db db;
 	FILE *dev;
 
 	result = opts_parse(&opts, argc, argv);

@@ -284,7 +284,7 @@ int os_area_header_verify(const struct os_area_header *h)
 		return -1;
 	}
 
-	if (h->other_os_data_offset > h->ldr_area_offset) {
+	if (h->db_area_offset > h->ldr_area_offset) {
 		fprintf(stderr, "%s:%d: offsets failed\n", __func__, __LINE__);
 		return -1;
 	}
@@ -385,8 +385,8 @@ void os_area_header_dump(const struct os_area_header *h, const char *func,
 		h->magic_num);
 	printf("%s:%d: h.hdr_version:     %u\n", func, line,
 		h->hdr_version);
-	printf("%s:%d: h.other_os_offset: %u\n", func, line,
-		h->other_os_data_offset);
+	printf("%s:%d: h.db_area_offset:  %u\n", func, line,
+		h->db_area_offset);
 	printf("%s:%d: h.ldr_area_offset: %u\n", func, line,
 		h->ldr_area_offset);
 	printf("%s:%d: h.ldr_format:      %u (%s)\n", func, line,

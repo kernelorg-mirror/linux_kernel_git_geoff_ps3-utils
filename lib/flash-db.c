@@ -35,41 +35,37 @@ static unsigned int align_up(unsigned int val, unsigned int size)
 	return (val + (size - 1)) & (~(size - 1));
 }
 
-static struct os_area_db_id *db_index_64(
-	const union os_area_db *db)
+static struct os_area_db_id *db_index_64(const struct os_area_db *db)
 {
-	return (void*)(db->raw + db->header.index_64);
+	return (void *)db + db->index_64;
 }
 
-static uint64_t *db_values_64(const union os_area_db *db)
+static uint64_t *db_values_64(const struct os_area_db *db)
 {
-	return (void*)(db->raw + db->header.index_64
-		+ align_up(db->header.count_64, 8));
+	return (void *)db + db->index_64 + align_up(db->count_64, 8);
 }
 
-static struct os_area_db_id *db_index_32(
-	const union os_area_db *db)
+static struct os_area_db_id *db_index_32(const struct os_area_db *db)
 {
-	return (void*)(db->raw + db->header.index_32);
+	return (void *)db + db->index_32;
 }
 
-static uint32_t *db_values_32(const union os_area_db *db)
+static uint32_t *db_values_32(const struct os_area_db *db)
 {
-	return (void*)(db->raw + db->header.index_32 + db->header.count_32);
+	return (void *)db + db->index_32 + db->count_32;
 }
 
-static struct os_area_db_id *db_index_16(
-	const union os_area_db *db)
+static struct os_area_db_id *db_index_16(const struct os_area_db *db)
 {
-	return (void*)(db->raw + db->header.index_16);
+	return (void *)db + db->index_16;
 }
 
-static uint16_t *db_values_16(const union os_area_db *db)
+static uint16_t *db_values_16(const struct os_area_db *db)
 {
-	return (void*)(db->raw + db->header.index_16 + db->header.count_16);
+	return (void *)db + db->index_16 + db->count_16;
 }
 
-static uint64_t *dig_for_64(union os_area_db *db,
+static uint64_t *dig_for_64(struct os_area_db *db,
 	const struct os_area_db_id *id, int delete)
 {
 	struct os_area_db_id *i;
@@ -77,7 +73,7 @@ static uint64_t *dig_for_64(union os_area_db *db,
 	uint64_t *d;
 
 	for (i = db_index_64(db),
-		end = db_index_64(db) + db->header.count_64,
+		end = db_index_64(db) + db->count_64,
 		d = db_values_64(db); i < end; i++, d++) {
 
 		if (id->owner && id->owner != i->owner)
@@ -102,18 +98,16 @@ static uint64_t *dig_for_64(union os_area_db *db,
 	return NULL;
 }
 
-static uint64_t *find_64(union os_area_db *db,
-	const struct os_area_db_id *id)
+static uint64_t *find_64(struct os_area_db *db, const struct os_area_db_id *id)
 {
 	return dig_for_64(db, id, 0);
 }
-static int delete_64(union os_area_db *db,
-	const struct os_area_db_id *id)
+static int delete_64(struct os_area_db *db, const struct os_area_db_id *id)
 {
 	return (dig_for_64(db, id, 1) != NULL);
 }
 
-static uint32_t *dig_for_32(union os_area_db *db,
+static uint32_t *dig_for_32(struct os_area_db *db,
 	const struct os_area_db_id *id, int delete)
 {
 	struct os_area_db_id *i;
@@ -121,7 +115,7 @@ static uint32_t *dig_for_32(union os_area_db *db,
 	uint32_t *d;
 
 	for (i = db_index_32(db),
-		end = db_index_32(db) + db->header.count_32,
+		end = db_index_32(db) + db->count_32,
 		d = db_values_32(db); i < end; i++, d++) {
 
 		if (id->owner && id->owner != i->owner)
@@ -146,29 +140,27 @@ static uint32_t *dig_for_32(union os_area_db *db,
 	return NULL;
 }
 
-static uint32_t *find_32(union os_area_db *db,
-	const struct os_area_db_id *id)
+static uint32_t *find_32(struct os_area_db *db, const struct os_area_db_id *id)
 {
 	return dig_for_32(db, id, 0);
 }
-static int delete_32(union os_area_db *db,
-	const struct os_area_db_id *id)
+static int delete_32(struct os_area_db *db, const struct os_area_db_id *id)
 {
 	return (dig_for_32(db, id, 1) != NULL);
 }
 
-static uint16_t *dig_for_16(union os_area_db *db,
+static uint16_t *dig_for_16(struct os_area_db *db,
 	const struct os_area_db_id *id, int delete)
 {
 	struct os_area_db_id *i;
 	const struct os_area_db_id *end;
 	uint16_t *d;
 
-	if (!db->header.count_16)
+	if (!db->count_16)
 		return NULL;
 
 	for (i = db_index_16(db),
-		end = db_index_16(db) + db->header.count_16,
+		end = db_index_16(db) + db->count_16,
 		d = db_values_16(db); i < end; i++, d++) {
 
 		if (id->owner && id->owner != i->owner)
@@ -193,14 +185,12 @@ static uint16_t *dig_for_16(union os_area_db *db,
 	return NULL;
 }
 
-static uint16_t *find_16(union os_area_db *db,
-	const struct os_area_db_id *id)
+static uint16_t *find_16(struct os_area_db *db, const struct os_area_db_id *id)
 {
 	return dig_for_16(db, id, 0);
 }
 
-static int delete_16(union os_area_db *db,
-	const struct os_area_db_id *id)
+static int delete_16(struct os_area_db *db, const struct os_area_db_id *id)
 {
 	return (dig_for_16(db, id, 1) != NULL);
 }
@@ -209,7 +199,7 @@ static int delete_16(union os_area_db *db,
  * os_area_db_read - Read the os area database.
  */
 
-int os_area_db_read(union os_area_db *db, const struct os_area_header *h,
+int os_area_db_read(struct os_area_db *db, const struct os_area_header *h,
 	FILE *dev)
 {
 	int result;
@@ -229,7 +219,7 @@ int os_area_db_read(union os_area_db *db, const struct os_area_header *h,
 
 	/* other_os */
 
-	result = fseek(dev, h->other_os_data_offset
+	result = fseek(dev, h->db_area_offset
 		* OS_AREA_SEGMENT_SIZE, SEEK_SET);
 
 	if (result) {
@@ -239,9 +229,9 @@ int os_area_db_read(union os_area_db *db, const struct os_area_header *h,
 		return result;
 	}
 
-	bytes = fread(db, 1, sizeof(union os_area_db), dev);
+	bytes = fread(db, 1, sizeof(struct os_area_db), dev);
 
-	if (bytes < sizeof(union os_area_db)) {
+	if (bytes < sizeof(struct os_area_db)) {
 		fprintf(stderr, "%s:%d: read error: os_area_other_os.\n",
 			__func__, __LINE__);
 		perror(0);
@@ -259,7 +249,7 @@ int os_area_db_read(union os_area_db *db, const struct os_area_header *h,
 	return 0;
 }
 
-int os_area_db_write(const union os_area_db *db, const struct os_area_header *h,
+int os_area_db_write(const struct os_area_db *db, const struct os_area_header *h,
 	FILE *dev)
 {
 	int result;
@@ -278,13 +268,12 @@ int os_area_db_write(const union os_area_db *db, const struct os_area_header *h,
 		return -1;
 	}
 
-	if (!h->other_os_data_offset) {
-		DBG("%s:%d: bad other_os_data_offset\n", __func__, __LINE__);
+	if (!h->db_area_offset) {
+		DBG("%s:%d: bad db_area_offset\n", __func__, __LINE__);
 		return -1;
 	}
 
-	result = fseek(dev, h->other_os_data_offset
-		* OS_AREA_SEGMENT_SIZE, SEEK_SET);
+	result = fseek(dev, h->db_area_offset * OS_AREA_SEGMENT_SIZE, SEEK_SET);
 
 	if (result) {
 		fprintf(stderr, "%s:%d: seek error: os_area_other_os.\n",
@@ -293,9 +282,9 @@ int os_area_db_write(const union os_area_db *db, const struct os_area_header *h,
 		return result;
 	}
 
-	bytes = fwrite(db, 1, sizeof(union os_area_db), dev);
+	bytes = fwrite(db, 1, sizeof(struct os_area_db), dev);
 
-	if (bytes < sizeof(union os_area_db)) {
+	if (bytes < sizeof(struct os_area_db)) {
 		fprintf(stderr, "%s:%d: fwrite error: os_area_other_os.\n",
 			__func__, __LINE__);
 		perror(0);
@@ -305,46 +294,41 @@ int os_area_db_write(const union os_area_db *db, const struct os_area_header *h,
 	return 0;
 }
 
-void os_area_db_init(union os_area_db *db)
+void os_area_db_init(struct os_area_db *db)
 {
 	/*
-	 * item     | start | size
-	 * ---------+-------+-------
-	 * head     | 0     | 24
-	 * index_64 | 24    | 32
-	 * data_64  | 56    | 28*8 = 224
-	 * index_32 | 280   | 32
-	 * data_32  | 312   | 28*4 = 112
-	 * index_16 | 424   | 32
-	 * data_16  | 456   | 28*2 = 56
-	 * end      | 512   | -
+	 * item      | start | size
+	 * ----------+-------+-------
+	 * header    | 0     | 24
+	 * index_64  | 24    | 64
+	 * values_64 | 88    | 57*8 = 456
+	 * index_32  | 544   | 64
+	 * values_32 | 609   | 57*4 = 228
+	 * index_16  | 836   | 64
+	 * values_16 | 900   | 57*2 = 114
+	 * end       | 1014  | -
 	 */
 
-	memset(db, 0, sizeof(union os_area_db));
+	memset(db, 0, sizeof(struct os_area_db));
 
-	db->header.magic_num = 0x2d64622dU;
-	//db->header.magic_num = 11111111111; // for debug!!!!
-	db->header.version = 1;
-	db->header.index_64 = sizeof(db->header);
-	db->header.count_64 = 28;
-	db->header.index_32 = db->header.index_64 + 32
-		+ 8 * db->header.count_64;
-	db->header.count_32 = 28;
-	db->header.index_16 = db->header.index_32 + 32
-		+ 4 * db->header.count_32;
-	db->header.count_16 = 28;
+	db->magic_num = 0x2d64622dU;
+	db->version = 1;
+	db->index_64 = 24;
+	db->count_64 = 57;
+	db->index_32 = 544;
+	db->count_32 = 57;
+	db->index_16 = 836;
+	db->count_16 = 57;
 }
 
-int os_area_db_verify(const union os_area_db *db)
+int os_area_db_verify(const struct os_area_db *db)
 {
-	//printf("%s:%d %p\n", __func__, __LINE__, db);
-
-	if (db->header.magic_num != 0x2d64622dU) {
+	if (db->magic_num != 0x2d64622dU) {
 		fprintf(stderr, "%s:%d magic_num failed\n", __func__, __LINE__);
 		return -1;
 	}
 
-	if (db->header.version != 1) {
+	if (db->version != 1) {
 		fprintf(stderr, "%s:%d version failed\n", __func__, __LINE__);
 		return -1;
 	}
@@ -352,13 +336,13 @@ int os_area_db_verify(const union os_area_db *db)
 	return 0;
 }
 
-int os_area_db_get(union os_area_db *db,
+int os_area_db_get(struct os_area_db *db,
 	const struct os_area_db_id *id, uint64_t *value)
 {
 	return -1;
 }
 
-int os_area_db_remove(union os_area_db *db,
+int os_area_db_remove(struct os_area_db *db,
 	const struct os_area_db_id *id)
 {
 	if (delete_16(db, id))
@@ -368,7 +352,7 @@ int os_area_db_remove(union os_area_db *db,
 	return !delete_64(db, id);
 }
 
-int os_area_db_set_64(union os_area_db *db,
+int os_area_db_set_64(struct os_area_db *db,
 		const struct os_area_db_id *id, uint64_t value)
 {
 	struct os_area_db_id *i;
@@ -381,7 +365,7 @@ int os_area_db_set_64(union os_area_db *db,
 	os_area_db_remove(db, id);
 
 	for (i = db_index_64(db),
-		end = db_index_64(db) + db->header.count_64,
+		end = db_index_64(db) + db->count_64,
 		d = db_values_64(db); i < end; i++, d++) {
 
 		DBG("%s:%d: found (%u:%u)\n", __func__, __LINE__, i->owner,
@@ -403,7 +387,7 @@ int os_area_db_set_64(union os_area_db *db,
 	return -1;
 }
 
-int os_area_db_set_32(union os_area_db *db,
+int os_area_db_set_32(struct os_area_db *db,
 		const struct os_area_db_id *id, uint32_t value)
 {
 	struct os_area_db_id *i;
@@ -416,7 +400,7 @@ int os_area_db_set_32(union os_area_db *db,
 	os_area_db_remove(db, id);
 
 	for (i = db_index_32(db),
-		end = db_index_32(db) + db->header.count_32,
+		end = db_index_32(db) + db->count_32,
 		d = db_values_32(db); i < end; i++, d++) {
 
 		DBG("%s:%d: found (%u:%u)\n", __func__, __LINE__, i->owner,
@@ -438,7 +422,7 @@ int os_area_db_set_32(union os_area_db *db,
 	return -1;
 }
 
-int os_area_db_set_16(union os_area_db *db,
+int os_area_db_set_16(struct os_area_db *db,
 		const struct os_area_db_id *id, uint16_t value)
 {
 	struct os_area_db_id *i;
@@ -451,7 +435,7 @@ int os_area_db_set_16(union os_area_db *db,
 	os_area_db_remove(db, id);
 
 	for (i = db_index_16(db),
-		end = db_index_16(db) + db->header.count_16,
+		end = db_index_16(db) + db->count_16,
 		d = db_values_16(db); i < end; i++, d++) {
 
 		DBG("%s:%d: found (%u:%u)\n", __func__, __LINE__, i->owner,
@@ -473,7 +457,7 @@ int os_area_db_set_16(union os_area_db *db,
 	return -1;
 }
 
-void os_area_db_print(const union os_area_db *db,
+void os_area_db_print(const struct os_area_db *db,
 	const struct os_area_db_id *const id)
 {
 	unsigned int c;
@@ -486,7 +470,7 @@ void os_area_db_print(const union os_area_db *db,
 	/* 64 bit */
 
 	for (c = 0, i = db_index_64(db), data_64 = db_values_64(db);
-		c < db->header.count_64; c++, i++, data_64++) {
+		c < db->count_64; c++, i++, data_64++) {
 		const char *p = (const char *)data_64;
 
 		if (id->owner && id->owner != i->owner)
@@ -516,7 +500,7 @@ void os_area_db_print(const union os_area_db *db,
 	/* 32 bit */
 
 	for (c = 0, i = db_index_32(db), data_32 = db_values_32(db);
-		c < db->header.count_32; c++, i++, data_32++) {
+		c < db->count_32; c++, i++, data_32++) {
 		const char *p = (const char *)data_32;
 
 		if (id->owner && id->owner != i->owner)
@@ -541,7 +525,7 @@ void os_area_db_print(const union os_area_db *db,
 	/* 16 bit */
 
 	for (c = 0, i = db_index_16(db), data_16 = db_values_16(db);
-		c < db->header.count_16; c++, i++, data_16++) {
+		c < db->count_16; c++, i++, data_16++) {
 		const char *p = (const char *)data_16;
 
 		if (id->owner && id->owner != i->owner)
@@ -562,7 +546,7 @@ void os_area_db_print(const union os_area_db *db,
 	}
 }
 
-int os_area_db_format(union os_area_db *db, const struct os_area_header *h,
+int os_area_db_format(struct os_area_db *db, const struct os_area_header *h,
 	FILE *dev)
 {
 	int result;
@@ -578,49 +562,51 @@ int os_area_db_format(union os_area_db *db, const struct os_area_header *h,
 	return result;
 }
 
-int os_area_db_get_rtc_diff(const union os_area_db *db,
-	uint64_t *rtc_diff)
+int os_area_db_get_rtc_diff(const struct os_area_db *db, uint64_t *rtc_diff)
 {
 	return -1;
 }
 
-int os_area_db_get_video_mode(const union os_area_db *db,
+int os_area_db_get_video_mode(const struct os_area_db *db,
 	unsigned int *video_mode)
 {
 	return -1;
 }
 
-const char *os_area_db_list_owners(void)
+int os_area_db_list_owners(char *buf, unsigned int size)
 {
-	return
+	return snprintf(buf, size,
 	"Known database owners:\n"
-	"  owner: LINUX:       1\n"
-	"  owner: PETITBOOT:   2\n"
-	"  owner: PROTOTYPE:   31\n"
+	"  owner: PROTOTYPE:   %d\n"
+	"  owner: LINUX:       %d\n"
+	"  owner: PETITBOOT:   %d\n"
 	"Known database keys:\n"
-	"  key: NONE:          0\n"
-	"  key: RTC_DIFF:      1\n"
-	"  key: VIDEO_MODE:    2\n";
+	"  key: RTC_DIFF:      %d\n"
+	"  key: VIDEO_MODE:    %d\n",
+	OS_AREA_DB_OWNER_PROTOTYPE,
+	OS_AREA_DB_OWNER_LINUX,
+	OS_AREA_DB_OWNER_PETITBOOT,
+	OS_AREA_DB_KEY_RTC_DIFF,
+	OS_AREA_DB_KEY_VIDEO_MODE);
 }
 
-void os_area_db_dump_header(const union os_area_db *db, const char *func,
+void os_area_db_dump_header(const struct os_area_db *db, const char *func,
 	int line)
 {
 	printf("%s:%d: db.magic_num:      '%s'\n", func, line,
-		(const char*)&db->header.magic_num);
+		(const char*)&db->magic_num);
 	printf("%s:%d: db.version:         %u\n", func, line,
-		db->header.version);
+		db->version);
 	printf("%s:%d: db.index_64:        %u\n", func, line,
-		db->header.index_64);
+		db->index_64);
 	printf("%s:%d: db.count_64:        %u\n", func, line,
-		db->header.count_64);
+		db->count_64);
 	printf("%s:%d: db.index_32:        %u\n", func, line,
-		db->header.index_32);
+		db->index_32);
 	printf("%s:%d: db.count_32:        %u\n", func, line,
-		db->header.count_32);
+		db->count_32);
 	printf("%s:%d: db.index_16:        %u\n", func, line,
-		db->header.index_16);
+		db->index_16);
 	printf("%s:%d: db.count_16:        %u\n", func, line,
-		db->header.count_16);
+		db->count_16);
 }
-

@@ -50,9 +50,9 @@ enum os_area_ldr_format {
  */
 
 struct os_area_header {
-	int8_t magic_num[16];
+	uint8_t magic_num[16];
 	uint32_t hdr_version;
-	uint32_t other_os_data_offset;
+	uint32_t db_area_offset;
 	uint32_t ldr_area_offset;
 	uint32_t _reserved_1;
 	uint32_t ldr_format;
@@ -146,7 +146,7 @@ void os_area_params_dump(const struct os_area_params *p, const char *func,
 /* flash db routines */
 
 /**
- * union os_area_db - Shared flash memory database.
+ * struct os_area_db - Shared flash memory database.
  * @magic_num: Always '-db-' = 0x2d64622d.
  * @version: os_area_db format version number.
  * @index_64: byte offset of the database id index for 64 bit variables.
@@ -157,22 +157,22 @@ void os_area_params_dump(const struct os_area_params *p, const char *func,
  * @count_16: number of usable 16 bit index entries
  *
  * Flash rom storage for exclusive use by guests running in the other os lpar.
+ * The current system configuration allocates 1K (two segments) for other os
+ * use.
  */
 
-union os_area_db {
-	uint8_t raw[OS_AREA_SEGMENT_SIZE];
-	struct {
-		uint32_t magic_num;
-		uint16_t version;
-		uint16_t _reserved_1;
-		uint16_t index_64;
-		uint16_t count_64;
-		uint16_t index_32;
-		uint16_t count_32;
-		uint16_t index_16;
-		uint16_t count_16;
-		uint32_t _reserved_2;
-	} header;
+struct os_area_db {
+	uint32_t magic_num;
+	uint16_t version;
+	uint16_t _reserved_1;
+	uint16_t index_64;
+	uint16_t count_64;
+	uint16_t index_32;
+	uint16_t count_32;
+	uint16_t index_16;
+	uint16_t count_16;
+	uint32_t _reserved_2;
+	uint8_t _reserved_3[1000];
 };
 
 /**
@@ -180,9 +180,10 @@ union os_area_db {
  */
 
 enum os_area_db_owner {
-	OS_AREA_DB_OWNER_LINUX = 1,
-	OS_AREA_DB_OWNER_PETITBOOT = 2,
-	OS_AREA_DB_OWNER_PROTOTYPE = 31,
+	OS_AREA_DB_OWNER_NONE = 0,
+	OS_AREA_DB_OWNER_PROTOTYPE = 1,
+	OS_AREA_DB_OWNER_LINUX = 2,
+	OS_AREA_DB_OWNER_PETITBOOT = 3,
 };
 
 enum os_area_db_key {
@@ -200,30 +201,30 @@ struct os_area_db_id {
 extern "C" {
 #endif
 
-int os_area_db_read(union os_area_db *db, const struct os_area_header *h,
+int os_area_db_read(struct os_area_db *db, const struct os_area_header *h,
 		FILE *dev);
-int os_area_db_write(const union os_area_db *db, const struct os_area_header *h,
+int os_area_db_write(const struct os_area_db *db, const struct os_area_header *h,
 	FILE *dev);
-void os_area_db_init(union os_area_db *db);
-int os_area_db_verify(const union os_area_db *db);
-int os_area_db_get(union os_area_db *db, const struct os_area_db_id *id,
+void os_area_db_init(struct os_area_db *db);
+int os_area_db_verify(const struct os_area_db *db);
+int os_area_db_get(struct os_area_db *db, const struct os_area_db_id *id,
 	uint64_t *value);
-int os_area_db_remove(union os_area_db *db, const struct os_area_db_id *id);
-int os_area_db_set_64(union os_area_db *db, const struct os_area_db_id *id,
+int os_area_db_remove(struct os_area_db *db, const struct os_area_db_id *id);
+int os_area_db_set_64(struct os_area_db *db, const struct os_area_db_id *id,
 	uint64_t value);
-int os_area_db_set_32(union os_area_db *db, const struct os_area_db_id *id,
+int os_area_db_set_32(struct os_area_db *db, const struct os_area_db_id *id,
 	uint32_t value);
-int os_area_db_set_16(union os_area_db *db, const struct os_area_db_id *id,
+int os_area_db_set_16(struct os_area_db *db, const struct os_area_db_id *id,
 	uint16_t value);
-void os_area_db_print(const union os_area_db *db,
+void os_area_db_print(const struct os_area_db *db,
 	const struct os_area_db_id *id);
-int os_area_db_format(union os_area_db *db, const struct os_area_header *h,
+int os_area_db_format(struct os_area_db *db, const struct os_area_header *h,
 	FILE *dev);
-int os_area_db_get_rtc_diff(const union os_area_db *db, uint64_t *rtc_diff);
-int os_area_db_get_video_mode(const union os_area_db *db,
+int os_area_db_get_rtc_diff(const struct os_area_db *db, uint64_t *rtc_diff);
+int os_area_db_get_video_mode(const struct os_area_db *db,
 	unsigned int *video_mode);
-const char *os_area_db_list_owners(void);
-void os_area_db_dump_header(const union os_area_db *db, const char *func,
+int os_area_db_list_owners(char *buf, unsigned int size);
+void os_area_db_dump_header(const struct os_area_db *db, const char *func,
 	int line);
 
 #if defined(__cplusplus)
