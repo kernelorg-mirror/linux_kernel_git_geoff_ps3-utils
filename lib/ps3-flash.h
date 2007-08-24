@@ -187,9 +187,8 @@ enum os_area_db_owner {
 
 enum os_area_db_key {
 	OS_AREA_DB_KEY_NONE = 0,
-	OS_AREA_DB_KEY_LDR_CHECK_SUM = 1,
-	OS_AREA_DB_KEY_RTC_DIFF = 2,
-	OS_AREA_DB_KEY_VIDEO_MODE = 3,
+	OS_AREA_DB_KEY_RTC_DIFF = 1,
+	OS_AREA_DB_KEY_VIDEO_MODE = 2,
 };
 
 struct os_area_db_id {

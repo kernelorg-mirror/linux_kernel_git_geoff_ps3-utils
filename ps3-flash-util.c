@@ -45,7 +45,8 @@
 #define DBG(_args...) do {printf(_args);} while(0)
 #else
 static inline int __attribute__ ((format (printf, 1, 2)))
-	DBG(const char *fmt, ...) {return 0;}
+ 
+	DBG(__attribute__((unused)) const char *fmt, ...) {return 0;}
 #endif
 
 static const char flash_dev[] = "/dev/ps3flash";
@@ -58,7 +59,7 @@ enum db_op_type {op_undef = 0, op_print, op_remove, op_set_16, op_set_32,
 	op_set_64};
 
 /**
- * struct db_op_entry - An entry for the db operations list.
+ * struct db_op_entry - A database operations list entry.
  */
 
 struct db_op_entry {
@@ -68,67 +69,13 @@ struct db_op_entry {
 	struct db_op_entry *next;
 };
 
-static void print_usage(int verbose)
+static void print_usage(void)
 {
 	printf(PS3_UTILS_VERSION);
-
 	printf("SYNOPSIS\n");
 	printf("     ps3-flash-util [-hsgorzFLv] [-d flash-dev] [-w image-file] [-P owner key]\n");
 	printf("                    [-D owner key dword] [-W owner key word]\n");
-	printf("                    [-H owner key hword] [-R owner key]\n");
-	printf("\n");
-
-	if (!verbose) {
-		printf(PS3_UTILS_BUGREPORT);
-		return;
-	}
-
-	printf("OPTIONS\n");
-	printf("     -h      Print a help message.\n");
-	printf("\n");
-	printf("     -d flash-dev\n");
-	printf("             Use the flash device node flash-dev (default=/dev/ps3flash).\n");
-	printf("\n");
-	printf("     -s      Show the current flash settings.\n");
-	printf("\n");
-	printf("     -w image-file\n");
-	printf("             Write the Other OS image image-file to flash memory (’-’ for data\n");
-	printf("             on stdin).\n");
-	printf("\n");
-	printf("     -g      Set the boot flag to Game OS.\n");
-	printf("\n");
-	printf("     -o      Set the boot flag to Other OS.\n");
-	printf("\n");
-	printf("     -r      Set the compression flag to not compressed.\n");
-	printf("\n");
-	printf("     -z      Set the compression flag to gzip compressed.\n");
-	printf("\n");
-	printf("     -F      Format (write) an empty Other OS database to flash memory.  Any\n");
-	printf("             existing data in the flash memory will be lost.\n");
-	printf("\n");
-	printf("     -P owner key\n");
-	printf("             Print owner:key database entries.  A zero (0) value for owner or\n");
-	printf("             key can be used as a wildcard to match any owner or key.\n");
-	printf("\n");
-	printf("     -D owner key dword\n");
-	printf("             Add or update a 64 bit owner:key database entry.  The dword argu-\n");
-	printf("             ment supports input matching the scanf \"%%Li\" format specifica-\n");
-	printf("             tion.\n");
-	printf("\n");
-	printf("     -W owner key word\n");
-	printf("             Add or update a 32 bit owner:key database entry.  The word argu-\n");
-	printf("             ment supports input matching the scanf \"%%Li\" format specifica-\n");
-	printf("             tion.\n");
-	printf("\n");
-	printf("     -H owner key half\n");
-	printf("             Add or update a 16 bit owner:key database entry.  The half argu-\n");
-	printf("             ment supports input matching the scanf \"%%Li\" format specifica-\n");
-	printf("             tion.\n");
-	printf("\n");
-	printf("     -R owner key\n");
-	printf("             Remove an owner:key entry from the database.\n");
-	printf("\n");
-	printf("     -v      Program verbosity level.  The level is additive.\n");
+	printf("                    [-H owner key half] [-R owner key]\n");
 	printf("\n");
 	printf(PS3_UTILS_BUGREPORT);
 }
@@ -177,6 +124,47 @@ static void opts_dump(const struct opts* opts)
 	}
 }
 
+static void show_settings(const struct os_area_header *h,
+	const struct os_area_params *p, const union os_area_db *db)
+{
+	printf(PS3_UTILS_VERSION);
+	os_area_header_dump(h, " header ", 1);
+	os_area_params_dump(p, " param  ", 2);
+
+	if (!db)
+		printf(" db     :3: not found\n");
+	else
+		os_area_db_dump_header(db,    " db     ", 3);
+}
+
+static int write_image(FILE *dev, struct os_area_header *h, const char *image)
+{
+	int result;
+	FILE *img;
+
+	if (image[0] == '-' && image[1] == '\0') {
+		DBG("%s:%d: read on stdin\n", __func__, __LINE__);
+		img = stdin;
+	} else
+		img = fopen(image, "r");
+
+	if (!img) {
+		DBG("%s:%d: fopen failed.\n", __func__, __LINE__);
+		perror(image);
+		return -1;
+	}
+
+	result = os_area_image_write(img, h, dev);
+
+	return result;
+}
+
+static void db_list_owners(void)
+{
+	printf(PS3_UTILS_VERSION);
+	printf("%s\n", os_area_db_list_owners());
+}
+
 /**
  * pickup_str - Pickup a string option from the command line.
  */
@@ -202,7 +190,7 @@ static int pickup_str(char *argv[], const char **pp)
 }
 
 /**
- * pickup_str - Pickup a database option from the command line.
+ * pickup_db_op_entry - Pickup a database option from the command line.
  */
 
 static int pickup_db_op_entry(char *argv[], enum db_op_type type,
@@ -214,8 +202,6 @@ static int pickup_db_op_entry(char *argv[], enum db_op_type type,
 	struct db_op_entry *p;
 	unsigned long long values[3];
 	unsigned int i;
-
-	//DBG(" -> %s:%d: %s\n", __func__, __LINE__, argv[0]);
 
 	*found = 0;
 	memset(&e, 0, sizeof(struct db_op_entry));
@@ -237,8 +223,7 @@ static int pickup_db_op_entry(char *argv[], enum db_op_type type,
 			break;
 		}
 	
-		result = sscanf(argv[i + 1], "%Li",
-			&values[i]);
+		result = sscanf(argv[i + 1], "%Li", &values[i]);
 	
 		if (result != 1) {
 			fprintf(stderr, "bad option: -%c at '%s'\n",
@@ -272,13 +257,10 @@ static int pickup_db_op_entry(char *argv[], enum db_op_type type,
 		argv[0], (unsigned int)e.id.owner, (unsigned int)e.id.key,
 		(unsigned long long)e.value, (unsigned long long)e.value);
 
-	//DBG("%s:%d: *list = %p\n", __func__, __LINE__, *list);
-
 	if (!*list) {
 		/* init list */
 		*list = malloc(sizeof(struct db_op_entry));
 		p = *list;
-		//DBG("%s:%d: init @ %p\n", __func__, __LINE__, p);
 	} else {
 		/* add to list */
 		p = *list;
@@ -286,12 +268,9 @@ static int pickup_db_op_entry(char *argv[], enum db_op_type type,
 			p = p->next;
 		p->next = malloc(sizeof(struct db_op_entry));
 		p = p->next;
-		//DBG("%s:%d: add @ %p\n", __func__, __LINE__, p);
 	}
 
 	*p = e;
-
-	//DBG(" <- %s:%d: (%u) found\n", __func__, __LINE__, *found);
 	return 0;
 }
 
@@ -308,18 +287,13 @@ static int opts_parse(struct opts* opts, int argc, char *argv[])
 
 	memset(opts, 0, sizeof(struct opts));
 
-	//DBG(" -> %s:%d: argc %d\n", __func__, __LINE__, argc);
-
-	if (argc < 2) {
-		DBG("%s:%d: default\n", __func__, __LINE__);
+	if (argc < 2)
 		return -1;
-	}
 
 	for (i = 1; i < argc; i++) {
 		const char* p = argv[i];
 
 		if (*p != '-') {
-			DBG("%s:%d: - error\n", __func__, __LINE__);
 			fprintf(stderr, "unknown option: %s\n\n", p);
 			return -1;
 		}
@@ -328,12 +302,12 @@ next_opt:
 		p++;
 		switch (*p) {
 		case '\0':
-			//DBG("%s:%d: done\n", __func__, __LINE__);
+			DBG("%s:%d: done\n", __func__, __LINE__);
 			break;
 		case 'h':
 			opts->show_help = opt_yes;
-			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
-			return 0;
+			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			goto next_opt;
 		case 'd':
 			result = pickup_str(&argv[i], &opts->device);
 			if (result) {
@@ -383,10 +357,14 @@ next_opt:
 			got_work++;
 			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
 			goto next_opt;
+		case 'v':
+			opts->verbosity++;
+			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			goto next_opt;
 		case 'F':
 			opts->db_format = opt_yes;
 			got_work++;
-			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
+			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
 			goto next_opt;
 		case 'P':
 			result = pickup_db_op_entry(&argv[i], op_print, 2, 0,
@@ -452,10 +430,6 @@ next_opt:
 			got_work++;
 			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
 			goto next_opt;
-		case 'v':
-			opts->verbosity++;
-			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
-			goto next_opt;
 		default:
 			fprintf(stderr, "unknown option: -%c\n\n", *p);
 			return -1;
@@ -463,49 +437,6 @@ next_opt:
 	}
 	//DBG(" <- %s:%d\n", __func__, __LINE__);
 	return got_work ? 0 : -1;
-}
-
-static void show_settings(const struct os_area_header *h,
-	const struct os_area_params *p, const union os_area_db *db)
-{
-	printf(PS3_UTILS_VERSION);
-	os_area_header_dump(h, " header ", 1);
-	os_area_params_dump(p, " param  ", 2);
-
-	if (!db)
-		printf(" db     :3: not found\n");
-	else
-		os_area_db_dump_header(db,    " db     ", 3);
-}
-
-static int write_image(FILE *dev, struct os_area_header *h,
-	const char *image)
-{
-	int result;
-	FILE *img;
-
-	if (image[0] == '-' && image[1] == '\0') {
-		DBG("%s:%d: read on stdin\n", __func__, __LINE__);
-		img = stdin;
-	} else
-		img = fopen(image, "r");
-
-	if (!img) {
-		fprintf(stderr, "%s:%d: fopen failed: '%s'\n", __func__,
-			__LINE__, image);
-		perror(0);
-		return -1;
-	}
-
-	result = os_area_image_write(img, h, dev);
-
-	return result;
-}
-
-static void db_list_owners(void)
-{
-	printf(PS3_UTILS_VERSION);
-	printf("%s\n", os_area_db_list_owners());
 }
 
 static int process_op_list(const struct db_op_entry* db_op_list,
@@ -578,16 +509,16 @@ int main(int argc, char *argv[])
 
 	result = opts_parse(&opts, argc, argv);
 
-	if (result) {
-		print_usage(1);
-		exit(1);
-	}
-
 	if (opts.verbosity >= 3)
 		opts_dump(&opts);
 
+	if (result) {
+		print_usage();
+		exit(1);
+	}
+
 	if (opts.show_help) {
-		print_usage(opts.verbosity);
+		print_usage();
 		exit(0);
 	}
 
@@ -598,9 +529,8 @@ int main(int argc, char *argv[])
 	dev = fopen(opts.device, "r+");
 
 	if (!dev) {
-		fprintf(stderr, "%s:%d: fopen failed: '%s' ", __func__,
-			__LINE__, opts.device);
-		perror(0);
+		DBG("%s:%d: fopen failed.\n", __func__, __LINE__);
+		perror(opts.device);
 		exit(1);
 	}
 

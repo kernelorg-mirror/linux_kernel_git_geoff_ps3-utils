@@ -27,7 +27,8 @@
 #define DBG(_args...) do {printf(_args);} while(0)
 #else
 static inline int __attribute__ ((format (printf, 1, 2)))
-	DBG(const char *fmt, ...) {return 0;}
+ 
+	DBG(__attribute__((unused)) const char *fmt, ...) {return 0;}
 #endif
 
 /**

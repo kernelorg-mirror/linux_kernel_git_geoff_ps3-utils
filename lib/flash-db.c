@@ -26,7 +26,8 @@
 #define DBG(_args...) do {printf(_args);} while(0)
 #else
 static inline int __attribute__ ((format (printf, 1, 2)))
-	DBG(const char *fmt, ...) {return 0;}
+ 
+	DBG(__attribute__((unused)) const char *fmt, ...) {return 0;}
 #endif
 
 static unsigned int align_up(unsigned int val, unsigned int size)
@@ -598,9 +599,8 @@ const char *os_area_db_list_owners(void)
 	"  owner: PROTOTYPE:   31\n"
 	"Known database keys:\n"
 	"  key: NONE:          0\n"
-	"  key: LDR_CHECK_SUM: 1\n"
-	"  key: RTC_DIFF:      2\n"
-	"  key: VIDEO_MODE:    3\n";
+	"  key: RTC_DIFF:      1\n"
+	"  key: VIDEO_MODE:    2\n";
 }
 
 void os_area_db_dump_header(const union os_area_db *db, const char *func,
