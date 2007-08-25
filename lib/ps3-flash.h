@@ -180,21 +180,25 @@ struct os_area_db {
  */
 
 enum os_area_db_owner {
+	OS_AREA_DB_OWNER_ANY = -1,
 	OS_AREA_DB_OWNER_NONE = 0,
 	OS_AREA_DB_OWNER_PROTOTYPE = 1,
 	OS_AREA_DB_OWNER_LINUX = 2,
 	OS_AREA_DB_OWNER_PETITBOOT = 3,
+	OS_AREA_DB_OWNER_MAX = 32,
 };
 
 enum os_area_db_key {
+	OS_AREA_DB_KEY_ANY = -1,
 	OS_AREA_DB_KEY_NONE = 0,
 	OS_AREA_DB_KEY_RTC_DIFF = 1,
 	OS_AREA_DB_KEY_VIDEO_MODE = 2,
+	OS_AREA_DB_KEY_MAX = 8,
 };
 
 struct os_area_db_id {
-	uint8_t owner:5;
-	uint8_t key:3;
+	int owner;
+	int key;
 };
 
 #if defined(__cplusplus)

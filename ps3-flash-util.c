@@ -119,7 +119,7 @@ static void opts_dump(const struct opts* opts)
 
 	DBG("db_op_list       %p\n", opts->db_op_list);
 	for (p = opts->db_op_list; p; p = p->next) {
-		DBG("  %p: type %d, (%u:%u) = %llu\n", p, p->type, p->id.owner,
+		DBG("  %p: type %d, (%d:%d) = %llu\n", p, p->type, p->id.owner,
 			p->id.key, (unsigned long long)p->value);
 	}
 }
@@ -197,8 +197,7 @@ static int pickup_str(char *argv[], const char **pp)
  */
 
 static int pickup_db_op_entry(char *argv[], enum db_op_type type,
-	unsigned int required, unsigned int optional, struct db_op_entry** list,
-	unsigned int *found)
+	unsigned int required, struct db_op_entry** list)
 {
 	int result;
 	struct db_op_entry e;
@@ -206,7 +205,6 @@ static int pickup_db_op_entry(char *argv[], enum db_op_type type,
 	unsigned long long values[3];
 	unsigned int i;
 
-	*found = 0;
 	memset(&e, 0, sizeof(struct db_op_entry));
 	values[0] = values[1] = values[2] = 0;
 
@@ -216,8 +214,8 @@ static int pickup_db_op_entry(char *argv[], enum db_op_type type,
 		return -1;
 	}
 
-	for (i = 0; i < required + optional; i++) {
-		if (!argv[i + 1] || argv[i + 1][0] == '-') {
+	for (i = 0; i < required; i++) {
+		if (!argv[i + 1]) {
 			if (required > i) {
 				fprintf(stderr, "missing option: -%c at '%s'\n",
 					argv[0][1], argv[i + 1]);
@@ -238,25 +236,26 @@ static int pickup_db_op_entry(char *argv[], enum db_op_type type,
 		//	i, argv[i + 1], values[i], values[i]);
 	}
 
-	if(values[0] >= 32) {
+	if((int)values[0] != OS_AREA_DB_OWNER_ANY
+		&& (int)values[0] >= OS_AREA_DB_OWNER_MAX) {
 		fprintf(stderr, "bad owner value: %u\n",
 			(unsigned int)values[0]);
 		return -1;
 	}
 
-	if(values[1] >= 8) {
+	if((int)values[1] != OS_AREA_DB_KEY_ANY
+		&& (int)values[1] >= OS_AREA_DB_KEY_MAX) {
 		fprintf(stderr, "bad key value: %u\n",
 			(unsigned int)values[1]);
 		return -1;
 	}
 
-	*found = i;
 	e.type = type;
 	e.id.owner = values[0];
 	e.id.key = values[1];
 	e.value = values[2];
 
-	DBG("%s:%d: %s (%u:%u) = %llu (%llxh)\n", __func__, __LINE__,
+	DBG("%s:%d: %s (%d:%d) = %llu (%llxh)\n", __func__, __LINE__,
 		argv[0], (unsigned int)e.id.owner, (unsigned int)e.id.key,
 		(unsigned long long)e.value, (unsigned long long)e.value);
 
@@ -285,7 +284,6 @@ static int opts_parse(struct opts* opts, int argc, char *argv[])
 {
 	int result;
 	int got_work = 0;
-	unsigned int count;
 	int i;
 
 	memset(opts, 0, sizeof(struct opts));
@@ -370,61 +368,61 @@ next_opt:
 			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
 			goto next_opt;
 		case 'P':
-			result = pickup_db_op_entry(&argv[i], op_print, 2, 0,
-				&opts->db_op_list, &count);
+			result = pickup_db_op_entry(&argv[i], op_print, 2,
+				&opts->db_op_list);
 			if (result) {
 				fprintf(stderr, "%s:%d: parse failed: -%c\n\n",
 					__func__, __LINE__, *p);
 				return -1;
 			}
-			i += count;
+			i += 2;
 			got_work++;
 			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
 			goto next_opt;
 		case 'D':
-			result = pickup_db_op_entry(&argv[i], op_set_64, 3, 0,
-				&opts->db_op_list, &count);
+			result = pickup_db_op_entry(&argv[i], op_set_64, 3,
+				&opts->db_op_list);
 			if (result) {
 				fprintf(stderr, "%s:%d: parse failed: -%c\n\n",
 					__func__, __LINE__, *p);
 				return -1;
 			}
-			i += count;
+			i += 3;
 			got_work++;
 			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
 			goto next_opt;
 		case 'W':
-			result = pickup_db_op_entry(&argv[i], op_set_32, 3, 0,
-				&opts->db_op_list, &count);
+			result = pickup_db_op_entry(&argv[i], op_set_32, 3,
+				&opts->db_op_list);
 			if (result) {
 				fprintf(stderr, "parse failed: -%c\n\n", *p);
 				return -1;
 			}
-			i += count;
+			i += 3;
 			got_work++;
 			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
 			goto next_opt;
 		case 'H':
-			result = pickup_db_op_entry(&argv[i], op_set_16, 3, 0,
-				&opts->db_op_list, &count);
+			result = pickup_db_op_entry(&argv[i], op_set_16, 3,
+				&opts->db_op_list);
 			if (result) {
 				fprintf(stderr, "%s:%d: parse failed: -%c\n\n",
 					__func__, __LINE__, *p);
 				return -1;
 			}
-			i += count;
+			i += 3;
 			got_work++;
 			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
 			goto next_opt;
 		case 'R':
-			result = pickup_db_op_entry(&argv[i], op_remove, 2, 0,
-				&opts->db_op_list, &count);
+			result = pickup_db_op_entry(&argv[i], op_remove, 2,
+				&opts->db_op_list);
 			if (result) {
 				fprintf(stderr, "%s:%d: parse failed: -%c\n\n",
 					__func__, __LINE__, *p);
 				return -1;
 			}
-			i += count;
+			i += 2;
 			got_work++;
 			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
 			goto next_opt;
@@ -450,7 +448,7 @@ static int process_op_list(const struct db_op_entry* db_op_list,
 	int need_write = 0;
 
 	for (e = db_op_list; e; e = e->next) {
-		DBG("%s:%d: %p: type %d, (%u:%u) = %llu\n", __func__, __LINE__,
+		DBG("%s:%d: %p: type %d, (%d:%d) = %llu\n", __func__, __LINE__,
 			e, e->type, e->id.owner, e->id.key,
 			(unsigned long long)e->value);
 

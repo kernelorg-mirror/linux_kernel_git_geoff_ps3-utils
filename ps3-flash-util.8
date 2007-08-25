@@ -72,8 +72,8 @@ Format (write) an empty Other OS database to flash memory.
 Any existing data in the flash memory will be lost.
 .\"
 .It Fl P Ar owner Ar key
-Print owner:key database entries.  A zero (0) value for owner or key can be
-used as a wildcard to match any owner or key.
+Print owner:key database entries.  A negative one (-1) value for owner or key
+can be used as a wildcard to match any owner or key.
 .\"
 .It Fl D Ar owner Ar key Ar dword
 Add or update a 64 bit owner:key database entry.  The
@@ -91,7 +91,8 @@ Add or update a 16 bit owner:key database entry.  The
 argument supports input matching the scanf "%Li" format specification.
 .\"
 .It Fl R Ar owner Ar key
-Remove an owner:key entry from the database.
+Remove an owner:key entry from the database.  A negative one (-1) value for owner or key
+can be used as a wildcard to match any owner or key.
 .\"
 .It Fl L
 List known database owners and keys.
