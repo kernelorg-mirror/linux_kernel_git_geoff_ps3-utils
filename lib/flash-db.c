@@ -35,11 +35,6 @@ struct index {
        uint8_t key:3;
 };
 
-struct entry {
-	struct os_area_db_id id;
-	uint64_t value;
-};
-
 struct iterator {
 	const struct os_area_db *db;
 	struct os_area_db_id match_id;
