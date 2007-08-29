@@ -38,7 +38,7 @@ enum os_area_ldr_format {
  * struct os_area_header - os area header segment.
  * @magic_num: Always 'cell_ext_os_area'.
  * @hdr_version: Header format version number.
- * @other_os_data_offset: Starting segment number of other os data area.
+ * @db_area_offset: Starting segment number of other os database area.
  * @ldr_area_offset: Starting segment number of bootloader image area.
  * @ldr_format: HEADER_LDR_FORMAT flag.
  * @ldr_size: Size of bootloader image in bytes.
@@ -74,7 +74,7 @@ enum {
  * struct os_area_params - os area params segment.
  * @boot_flag: User preference of operating system, PARAM_BOOT_FLAG flag.
  * @num_params: Number of params in this (params) segment.
- * @rtc_diff: Difference in seconds between 1970 and the ps3 rtc value.
+ * @rtc_diff: Difference in seconds between game os wall time and the ps3 rtc value.
  * @av_multi_out: User preference of AV output, PARAM_AV_MULTI_OUT flag.
  * @ctrl_button: User preference of controller button config, PARAM_CTRL_BUTTON
  *	flag.
@@ -201,6 +201,11 @@ struct os_area_db_id {
 	int key;
 };
 
+static const struct os_area_db_id os_area_db_empty_id =
+	{OS_AREA_DB_OWNER_NONE, OS_AREA_DB_KEY_NONE};
+static const struct os_area_db_id os_area_db_any_id =
+	{OS_AREA_DB_OWNER_ANY, OS_AREA_DB_KEY_ANY};
+
 #if defined(__cplusplus)
 extern "C" {
 #endif
@@ -211,7 +216,7 @@ int os_area_db_write(const struct os_area_db *db, const struct os_area_header *h
 	FILE *dev);
 void os_area_db_init(struct os_area_db *db);
 int os_area_db_verify(const struct os_area_db *db);
-int os_area_db_get(struct os_area_db *db, const struct os_area_db_id *id,
+int os_area_db_get(const struct os_area_db *db, const struct os_area_db_id *id,
 	uint64_t *value);
 int os_area_db_remove(struct os_area_db *db, const struct os_area_db_id *id);
 int os_area_db_set_64(struct os_area_db *db, const struct os_area_db_id *id,
@@ -224,7 +229,7 @@ void os_area_db_print(const struct os_area_db *db,
 	const struct os_area_db_id *id);
 int os_area_db_format(struct os_area_db *db, const struct os_area_header *h,
 	FILE *dev);
-int os_area_db_get_rtc_diff(const struct os_area_db *db, uint64_t *rtc_diff);
+int os_area_db_get_rtc_diff(const struct os_area_db *db, int64_t *rtc_diff);
 int os_area_db_get_video_mode(const struct os_area_db *db,
 	unsigned int *video_mode);
 int os_area_db_list_owners(char *buf, unsigned int size);

@@ -127,14 +127,23 @@ static void opts_dump(const struct opts* opts)
 static void show_settings(const struct os_area_header *h,
 	const struct os_area_params *p, const struct os_area_db *db)
 {
+	int64_t rtc_diff;
+
 	printf(PS3_UTILS_VERSION);
 	os_area_header_dump(h, " header ", 1);
 	os_area_params_dump(p, " param  ", 2);
 
 	if (!db)
 		printf(" db     :3: not found\n");
-	else
+	else {
+		int result;
+
 		os_area_db_dump_header(db,    " db     ", 3);
+
+		result = os_area_db_get_rtc_diff(db, &rtc_diff);
+		if(!result)
+			printf(" rtc    :4: %lld\n", (long long int)rtc_diff);
+	}
 }
 
 static int write_image(FILE *dev, struct os_area_header *h, const char *image)
