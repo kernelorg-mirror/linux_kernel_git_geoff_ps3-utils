@@ -73,13 +73,13 @@ static uint64_t *value_array_64(const struct os_area_db *db)
 }
 
 /**
- * for_each_64_match - Iterator for 64 bit entries.
+ * for_each_64 - Iterator for 64 bit entries.
  *
  * A NULL value for id can be used to match all entries.
  * OS_AREA_DB_OWNER_ANY and OS_AREA_DB_KEY_ANY can be used to match all.
  */
 
-static int for_each_64_match(const struct os_area_db *db,
+static int for_each_64(const struct os_area_db *db,
 	const struct os_area_db_id *match_id, struct iterator *i)
 {
 next:
@@ -109,11 +109,6 @@ next:
 	return 1;
 }
 
-static int for_each_64(const struct os_area_db *db, struct iterator *i)
-{
-	return for_each_64_match(db, NULL, i);
-}
-
 /**
  * enumerate_64 - Helper to find and operate on 64 bit entries.
  */
@@ -125,7 +120,7 @@ static int enumerate_64(struct os_area_db *db,
 {
 	struct iterator i;
 
-	for (i.db = NULL; for_each_64_match(db, id, &i); )
+	for (i.db = NULL; for_each_64(db, id, &i); )
 		if (fn(inst, i.idx, i.value_64))
 			break;
 	return 0;
@@ -136,7 +131,7 @@ static int delete_64(struct os_area_db *db, const struct os_area_db_id *id)
 	//DBG("%s:%d: (%d:%d)\n", __func__, __LINE__, id->owner, id->key);
 	struct iterator i;
 
-	for (i.db = NULL; for_each_64_match(db, id, &i); ) {
+	for (i.db = NULL; for_each_64(db, id, &i); ) {
 
 		DBG("%s:%d: got (%d:%d) %llxh\n", __func__, __LINE__,
 			i.idx->owner, i.idx->key,
@@ -167,7 +162,7 @@ int os_area_db_set_64(struct os_area_db *db, const struct os_area_db_id *id,
 	os_area_db_remove(db, id);
 
 	i.db = NULL;
-	if (for_each_64_match(db, &os_area_db_empty_id, &i)) {
+	if (for_each_64(db, &os_area_db_empty_id, &i)) {
 
 		DBG("%s:%d: got (%d:%d) %llxh\n", __func__, __LINE__,
 			i.idx->owner, i.idx->key,
@@ -193,7 +188,7 @@ static int get_64(const struct os_area_db *db,
 	struct iterator i;
 
 	i.db = NULL;
-	if (for_each_64_match(db, id, &i)) {
+	if (for_each_64(db, id, &i)) {
 		*value = *i.value_64;
 		DBG("%s:%d: found %lld\n", __func__, __LINE__,
 				(long long int)*i.value_64);
@@ -224,13 +219,13 @@ static uint32_t *value_array_32(const struct os_area_db *db)
 }
 
 /**
- * for_each_32_match - Iterator for 32 bit entries.
+ * for_each_32 - Iterator for 32 bit entries.
  *
  * A NULL value for id can be used to match all entries.
  * OS_AREA_DB_OWNER_ANY and OS_AREA_DB_KEY_ANY can be used to match all.
  */
 
-static int for_each_32_match(const struct os_area_db *db,
+static int for_each_32(const struct os_area_db *db,
 	const struct os_area_db_id *match_id, struct iterator *i)
 {
 next:
@@ -260,17 +255,12 @@ next:
 	return 1;
 }
 
-static int for_each_32(const struct os_area_db *db, struct iterator *i)
-{
-	return for_each_32_match(db, NULL, i);
-}
-
 static int delete_32(struct os_area_db *db, const struct os_area_db_id *id)
 {
 	//DBG("%s:%d: (%d:%d)\n", __func__, __LINE__, id->owner, id->key);
 	struct iterator i;
 
-	for (i.db = NULL; for_each_32_match(db, id, &i); ) {
+	for (i.db = NULL; for_each_32(db, id, &i); ) {
 
 		DBG("%s:%d: got (%d:%d) %llxh\n", __func__, __LINE__,
 			i.idx->owner, i.idx->key,
@@ -301,7 +291,7 @@ int os_area_db_set_32(struct os_area_db *db, const struct os_area_db_id *id,
 	os_area_db_remove(db, id);
 
 	i.db = NULL;
-	if (for_each_32_match(db, &os_area_db_empty_id, &i)) {
+	if (for_each_32(db, &os_area_db_empty_id, &i)) {
 
 		DBG("%s:%d: got (%d:%d) %llxh\n", __func__, __LINE__,
 			i.idx->owner, i.idx->key,
@@ -327,7 +317,7 @@ static int get_32(const struct os_area_db *db,
 	struct iterator i;
 
 	i.db = NULL;
-	if (for_each_32_match(db, id, &i)) {
+	if (for_each_32(db, id, &i)) {
 		*value = *i.value_32;
 		DBG("%s:%d: found %lld\n", __func__, __LINE__,
 				(long long int)*i.value_32);
@@ -358,13 +348,13 @@ static uint16_t *value_array_16(const struct os_area_db *db)
 }
 
 /**
- * for_each_16_match - Iterator for 16 bit entries.
+ * for_each_16 - Iterator for 16 bit entries.
  *
  * A NULL value for id can be used to match all entries.
  * OS_AREA_DB_OWNER_ANY and OS_AREA_DB_KEY_ANY can be used to match all.
  */
 
-static int for_each_16_match(const struct os_area_db *db,
+static int for_each_16(const struct os_area_db *db,
 	const struct os_area_db_id *match_id, struct iterator *i)
 {
 next:
@@ -394,17 +384,12 @@ next:
 	return 1;
 }
 
-static int for_each_16(const struct os_area_db *db, struct iterator *i)
-{
-	return for_each_16_match(db, NULL, i);
-}
-
 static int delete_16(struct os_area_db *db, const struct os_area_db_id *id)
 {
 	//DBG("%s:%d: (%d:%d)\n", __func__, __LINE__, id->owner, id->key);
 	struct iterator i;
 
-	for (i.db = NULL; for_each_16_match(db, id, &i); ) {
+	for (i.db = NULL; for_each_16(db, id, &i); ) {
 
 		DBG("%s:%d: got (%d:%d) %llxh\n", __func__, __LINE__,
 			i.idx->owner, i.idx->key,
@@ -435,7 +420,7 @@ int os_area_db_set_16(struct os_area_db *db, const struct os_area_db_id *id,
 	os_area_db_remove(db, id);
 
 	i.db = NULL;
-	if (for_each_16_match(db, &os_area_db_empty_id, &i)) {
+	if (for_each_16(db, &os_area_db_empty_id, &i)) {
 
 		DBG("%s:%d: got (%d:%d) %llxh\n", __func__, __LINE__,
 			i.idx->owner, i.idx->key,
@@ -461,7 +446,7 @@ static int get_16(const struct os_area_db *db,
 	struct iterator i;
 
 	i.db = NULL;
-	if (for_each_16_match(db, id, &i)) {
+	if (for_each_16(db, id, &i)) {
 		*value = *i.value_16;
 		DBG("%s:%d: found %lld\n", __func__, __LINE__,
 				(long long int)*i.value_16);
@@ -633,7 +618,7 @@ static void print_64(const struct os_area_db *db,
 	struct iterator i;
 	unsigned int c;
 
-	for (c = 0, i.db = NULL; for_each_64_match(db, id, &i); c++) {
+	for (c = 0, i.db = NULL; for_each_64(db, id, &i); c++) {
 		const char *p = (const char *)i.value_64;
 		char s[9];
 
@@ -660,7 +645,7 @@ static void print_32(const struct os_area_db *db,
 	struct iterator i;
 	unsigned int c;
 
-	for (c = 0, i.db = NULL; for_each_32_match(db, id, &i); c++) {
+	for (c = 0, i.db = NULL; for_each_32(db, id, &i); c++) {
 		const char *p = (const char *)i.value_32;
 		char s[9];
 
@@ -683,7 +668,7 @@ static void print_16(const struct os_area_db *db,
 	struct iterator i;
 	unsigned int c;
 
-	for (c = 0, i.db = NULL; for_each_16_match(db, id, &i); c++) {
+	for (c = 0, i.db = NULL; for_each_16(db, id, &i); c++) {
 		const char *p = (const char *)i.value_16;
 		char s[9];
 
