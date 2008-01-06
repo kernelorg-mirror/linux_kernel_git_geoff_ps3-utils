@@ -19,10 +19,14 @@
 #  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #
 
-@prefix@/sbin/ps3-flash-util -g ||
-{
+if [ "x${1}" != "x" ]; then
+	@prefix@/sbin/ps3-flash-util -h
+	exit
+fi
+
+if ! @prefix@/sbin/ps3-flash-util -g ; then
 	echo "ERROR: can't change boot flag" 2>&1;
 	exit 1;
-}
+fi
 
 reboot
