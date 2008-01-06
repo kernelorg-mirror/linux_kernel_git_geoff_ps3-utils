@@ -72,11 +72,58 @@ struct db_op_entry {
 static void print_usage(void)
 {
 	printf(PS3_UTILS_VERSION);
-	printf("SYNOPSIS\n");
-	printf("     ps3-flash-util [-hsgorzFLv] [-d flash-dev] [-w image-file] [-P owner key]\n");
-	printf("                    [-D owner key dword] [-W owner key word]\n");
-	printf("                    [-H owner key half] [-R owner key]\n");
-	printf("\n");
+	printf(
+"OPTIONS\n"
+"     -h      Print a help message.\n"
+"\n"
+"     -d flash-dev\n"
+"             Use the flash device node flash-dev (default=/dev/ps3flash).\n"
+"\n"
+"     -s      Show the current flash settings.\n"
+"\n"
+"     -w image-file\n"
+"             Write the Other OS image image-file to flash memory (’-’ for data\n"
+"             on stdin).\n"
+"\n"
+"     -g      Set the boot flag to Game OS.\n"
+"\n"
+"     -o      Set the boot flag to Other OS.\n"
+"\n"
+"     -r      Set the compression flag to raw (not compressed).\n"
+"\n"
+"     -z      Set the compression flag to gzip compressed.\n"
+"\n"
+"     -F      Format (write) an empty Other OS database to flash memory.  Any\n"
+"             existing data in the flash memory will be lost.\n"
+"\n"
+"     -P owner key\n"
+"             Print owner:key database entries.  A negative one (-1) value for\n"
+"             owner or key can be used as a wildcard to match any owner or key.\n"
+"\n"
+"     -D owner key dword\n"
+"             Add or update a 64 bit owner:key database entry.  The dword argu-\n"
+"             ment supports input matching the scanf \"%%Li\" format specifica-\n"
+"             tion.\n"
+"\n"
+"     -W owner key word\n"
+"             Add or update a 32 bit owner:key database entry.  The word argu-\n"
+"             ment supports input matching the scanf \"%%Li\" format specifica-\n"
+"             tion.\n"
+"\n"
+"     -H owner key half\n"
+"             Add or update a 16 bit owner:key database entry.  The half argu-\n"
+"             ment supports input matching the scanf \"%%Li\" format specifica-\n"
+"             tion.\n"
+"\n"
+"     -R owner key\n"
+"             Remove an owner:key entry from the database.  A negative one (-1)\n"
+"             value for owner or key can be used as a wildcard to match any\n"
+"             owner or key.\n"
+"\n"
+"     -L      List known database owners and keys.\n"
+"\n"
+"     -v      Program verbosity level.  The level is additive.\n\n"
+	);
 	printf(PS3_UTILS_BUGREPORT);
 }
 
