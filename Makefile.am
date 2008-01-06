@@ -33,7 +33,8 @@ MAINTAINERCLEANFILES = Makefile.in
 raw_bin_scripts =
 
 composed_bin_scripts =       \
- ps3-boot-game-os
+ ps3-boot-game-os            \
+ ps3-dump-bootloader
 
 bin_SCRIPTS =                \
  $(raw_bin_scripts)          \
@@ -83,6 +84,12 @@ edit = sed                                   \
         -e 's,@prefix\@,$(prefix),g'
 
 ps3-boot-game-os: Makefile $(srcdir)/ps3-boot-game-os.in
+	rm -f $@ $@.tmp
+	$(edit) $(srcdir)/$@.in >$@.tmp
+	chmod +x $@.tmp
+	mv $@.tmp $@
+
+ps3-dump-bootloader: Makefile $(srcdir)/ps3-dump-bootloader.in
 	rm -f $@ $@.tmp
 	$(edit) $(srcdir)/$@.in >$@.tmp
 	chmod +x $@.tmp
