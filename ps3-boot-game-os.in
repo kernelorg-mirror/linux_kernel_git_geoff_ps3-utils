@@ -20,8 +20,14 @@
 #
 
 if [ "x${1}" != "x" ]; then
-	@prefix@/sbin/ps3-flash-util -h
-	exit
+	echo "ps3-boot-game-os (@PACKAGE_NAME@) @PACKAGE_VERSION@"
+	echo ""
+	echo "DESCRIPTION"
+	echo "     Set the boot flag and reboot to game OS"
+	echo ""
+	echo "Send bug reports to @PACKAGE_BUGREPORT@"
+	echo ""
+	exit 0
 fi
 
 if ! @prefix@/sbin/ps3-flash-util -g ; then

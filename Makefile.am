@@ -75,6 +75,9 @@ ps3_video_mode_LDFLAGS = -Llib -Wl,--rpath -Wl,$(libdir)
 ps3_video_mode_LDADD = -lps3-utils
 
 edit = sed                                   \
+        -e 's,@PACKAGE_NAME\@,$(PACKAGE_NAME),g' \
+        -e 's,@PACKAGE_VERSION\@,$(PACKAGE_VERSION),g' \
+        -e 's,PACKAGE_BUGREPORT\@,$(PACKAGE_BUGREPORT),g' \
         -e 's,@libexecdir\@,$(libexecdir),g' \
         -e 's,@datadir\@,$(pkgdatadir),g'    \
         -e 's,@prefix\@,$(prefix),g'
