@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-#  PS3 set boot flag and reboot to game OS.
+#  Set the PS3 boot flag and reboot to game OS.
 #
 #  Copyright (C) 2006 Sony Computer Entertainment Inc.
 #  Copyright 2006 Sony Corp.
@@ -19,20 +19,56 @@
 #  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #
 
-if [ "x${1}" != "x" ]; then
-	echo "ps3-boot-game-os (@PACKAGE_NAME@) @PACKAGE_VERSION@"
-	echo ""
-	echo "DESCRIPTION"
-	echo "     Set the boot flag and reboot to game OS"
-	echo ""
-	echo "Send bug reports to @PACKAGE_BUGREPORT@"
-	echo ""
-	exit 0
-fi
+usage() {
+	echo "ps3-boot-game-os (@PACKAGE_NAME@) @PACKAGE_VERSION@" >&2
+	echo "" >&2
+	echo "DESCRIPTION" >&2
+	echo "     Set the PS3 boot flag and reboot to game OS" >&2
+	echo "" >&2
+	echo "OPTIONS" >&2
+	echo "     -h, --help" >&2
+	echo "             Print a help message." >&2
+	echo "" >&2
+	echo "     -n, --no-reboot" >&2
+	echo "             Don't reboot system after setting boot flag." >&2
+	echo "" >&2
+	echo "     -p, --poweroff" >&2
+	echo "             Poweroff system after setting boot flag." >&2
+	echo "" >&2
+	echo "Send bug reports to @PACKAGE_BUGREPORT@" >&2
+	echo "" >&2
+	exit 1
+}
+
+cmd="reboot"
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+    -n | --no-reboot)
+	cmd="no-reboot"
+	;;
+    -p | --poweroff)
+	cmd="poweroff"
+	;;
+    *)
+	usage
+	;;
+    esac
+    shift
+done
+
 
 if ! @prefix@/sbin/ps3-flash-util -g ; then
 	echo "ERROR: can't change boot flag" 2>&1;
 	exit 1;
 fi
 
-reboot
+echo $cmd 2>&1;
+
+if [ $cmd = "poweroff" ]; then
+	poweroff
+elif [ $cmd = "no-reboot" ]; then
+	exit 0
+else
+	reboot
+fi

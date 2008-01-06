@@ -32,7 +32,6 @@ usage() {
 	echo "     -s, --sum" >&2
 	echo "             Compute the md5sum and print it to stdout." >&2
 	echo "" >&2
-	echo "" >&2
 	echo "Send bug reports to @PACKAGE_BUGREPORT@" >&2
 	echo "" >&2
 	exit 1
@@ -42,7 +41,7 @@ sum=
 
 while [ "$#" -gt 0 ]; do
     case "$1" in
-    --sum|-s)
+    --sum | -s)
 	sum="y"
 	;;
     *)
