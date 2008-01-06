@@ -392,7 +392,7 @@ void os_area_header_dump(const struct os_area_header *h, const char *func,
 	printf("%s:%d: h.ldr_format:      %u (%s)\n", func, line,
 		h->ldr_format, (h->ldr_format ? "gzip" : "raw"));
 	printf("%s:%d: h.ldr_size:        %u (%xh)\n", func, line,
-		h->ldr_size);
+		h->ldr_size, h->ldr_size);
 }
 
 void os_area_params_dump(const struct os_area_params *p, const char *func,
