@@ -34,6 +34,8 @@ usage() {
 	echo "" >&2
 	echo "     -p, --poweroff" >&2
 	echo "             Poweroff system after setting boot flag." >&2
+	echo "SEE ALSO" >&2
+	echo "     ps3-flash-util" >&2
 	echo "" >&2
 	echo "Send bug reports to @PACKAGE_BUGREPORT@" >&2
 	echo "" >&2

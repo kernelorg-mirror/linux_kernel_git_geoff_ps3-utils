@@ -31,6 +31,9 @@ usage() {
 	echo "" >&2
 	echo "     -s, --sum" >&2
 	echo "             Compute the md5sum and print it to stdout." >&2
+	echo "SEE ALSO" >&2
+	echo "     ps3-flash-util, md5sum" >&2
+	echo "" >&2
 	echo "" >&2
 	echo "Send bug reports to @PACKAGE_BUGREPORT@" >&2
 	echo "" >&2
