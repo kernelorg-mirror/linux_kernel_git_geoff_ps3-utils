@@ -30,15 +30,12 @@ EXTRA_DIST =                                \
 
 MAINTAINERCLEANFILES = Makefile.in
 
-raw_bin_scripts =
-
-composed_bin_scripts =       \
+composed_sbin_scripts =      \
  ps3-boot-game-os            \
  ps3-dump-bootloader
 
-bin_SCRIPTS =                \
- $(raw_bin_scripts)          \
- $(composed_bin_scripts)
+sbin_SCRIPTS =               \
+ $(composed_sbin_scripts)
 
 bin_PROGRAMS =               \
  ps3-video-mode
@@ -49,7 +46,7 @@ sbin_PROGRAMS =              \
 man_MANS = \
  ps3-flash-util.8
 
-CLEANFILES = $(composed_bin_scripts)
+CLEANFILES = $(composed_sbin_scripts)
 
 AM_CPPFLAGS =                \
  $(USER_INCLUDES)            \
