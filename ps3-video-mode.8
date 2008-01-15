@@ -34,10 +34,10 @@
 .Op Fl m, -mode Ar mode-id
 .Op Fl r, -rgb
 .Op Fl f, -full-screen
-.Op Fl c, -full-color
+.Op Fl g, -full-range
 .Op Fl d, -dither
 .Op Fl h, -help
-.Op Fl v, -version
+.Op Fl -version
 
 .Sh DESCRIPTION
 .\" ===========
@@ -59,13 +59,13 @@ section below for more information on the
 value.
 .\"
 .It Fl r, -rgb
-Use RGB color space.
+Use RGB color space mode.
 .\"
 .It Fl f, -full-screen
 Use full screen mode.
 .\"
-.It Fl c, -full-color
-Use HDMI full color range.
+.It Fl g, -full-range
+Use full range mode.
 .\"
 .It Fl d, -dither
 Use dither mode.
@@ -73,8 +73,8 @@ Use dither mode.
 .It Fl h, -help
 Print a help message.
 .\"
-.It Fl v, -version
-Display the version number of the invoked program.
+.It Fl -version
+Display the program version number.
 .El
 
 .Sh NOTES
@@ -84,71 +84,119 @@ Display the version number of the invoked program.
 .\" --------------
 The supported video
 .Ar mode-id
-are as follows:
+values are as follows:
 .Pp
 .Bd -literal -offset indent
-ALL       0:auto mode
-YUV 60Hz  1:480i  2:480p  3:720p  4:1080i  5:1080p
-YUV 50Hz  6:576i  7:576p  8:720p  9:1080i 10:1080p
-VESA     11:WXGA 12:SXGA 13:WUXGA
-RGB 60Hz 33:480i 34:480p 35:720p 36:1080i 37:1080p
-RGB 50Hz 38:576i 39:576p 40:720p 41:1080i 42:1080p
+AUTO
+       0: auto detect (480i/576i if not HDMI)
+
+YUV 60 Hz
+       1: 480i   (576x384)
+       2: 480p   (576x384)
+       3: 720p  (1124x644)
+       4: 1080i (1688x964)
+       5: 1080p (1688x964)
+
+YUV 50 Hz
+       6: 576i   (576x460)
+       7: 576p   (576x460)
+       8: 720p  (1124x644)
+       9: 1080i (1688x964)
+      10: 1080p (1688x964)
+
+VESA
+      11: WXGA  (1280x768)
+      12: SXGA  (1280x1024)
+      13: WUXGA (1920x1200)
+.Ed
 .Pp
+Note that VESA resolutions are only valid for the HDMI port.
+.Pp
+The mode options
+.Sy --rgb, --full-screen, --full-range
+and
+.Sy --dither
+can also be specified via the
+.Ar mode-id
+as follows:
+.Bd -literal -offset indent
 RGB color space:  <video mode ID> + 32
 Full screen mode: <video mode ID> + 128
-Full color mode:  <video mode ID> + 1536
+Full range mode:  <video mode ID> + 1536
 Dither mode:      <video mode ID> + 2048
 .Ed
 
-.Bl -compact
-.It
-The VESA resolutions are only valid for the HDMI port.
-.Pp
-.It 
-The signal from the HDMI port supports RGB color space regardless
-of the video mode ID.
-.El
+.Ss RGB Color Space Mode
+.\" --------------------
+The RGB color space mode
+.Sy --rgb
+is only valid for the analog port.  The default is to use the YUV color space.
 
 .Ss Full Screen Mode
 .\" ----------------
 Originally 480/576i, 480/576p, 720p, 1080i, and 1080p were analog broadcast
-resolutions that included overscan.  The
+resolutions that included overscan.  The full screen mode option
 .Sy --full-screen
-option causes the overscan region of the broadcast modes to be used for
-pixel display
-
-.Ss Full Color Mode
-.\" ---------------
-Most standard televisions do not expect a digital video signal with
-a full dynamic range.  So for example, with an 8 bit video signal a
-standard television does not expect values of 0-255.  The full range mode
-.Sy --full-color
-causes the output video signal to have a full dynamic range.  This option
-must be specified by the user because the information from HDMI does not
-specify whether the attached display supports full range mode or not.
+causes the overscan region of the broadcast modes to be used for
+pixel display.  Not all displays can support full screen mode.
+.Pp
+The full screen resolutions are as follows:
+.Bd -literal -offset indent
+480i   (720×480)
+480p   (720×480)
+576i   (720x576)
+576p   (720x576)
+720p  (1280×720)
+1080i (1920×1080)
+1080p (1920×1080)
+.Ed
+.Ss RGB Full Range Mode
+.\" -------------------
+The full range mode
+.Sy --full-range
+adjusts the dynamic range of the video output RGB values.
+.Pp
+This setting effects both the analog and HDMI output signals, but is only
+useful for some HDMI displays.
+When this option is not enabled the video output signal will have an
+RGB dynamic range of 16 to 235, and when enabled will have an RGB
+dynamic range of 0 to 255.
+This option must be specified by the user because the HDMI information
+received from the attached display does not specify whether the display
+supports RGB full range mode or not.
+To test this option, disable the option and note the
+color level of some black and white areas of the screen, then
+enable the option and see if the blacks seem blacker, and the whites
+whiter.
 
 .Ss Dither Mode
 .\" -----------
 The dither mode option
 .Sy --dither
-suppresses the machband effect.
+suppresses the Mach Band Effect.  See http://en.wikipedia.org/wiki/Mach_bands.
 
 .Ss Other Notes
 .\" -----------
 .Bl -compact
-.It
 Don’t change the display resolution while sound is playing.
 .Pp
-.It
 Don’t change the display resolution from Xwindows.  If you do, you
 will need to restart the Xserver.  This is because the X frame buffer
 driver assumes a frame buffer has a fixed line length.
 .Pp
-.It
-If you would like to boot linux in a specific video mode you may pass the
-video mode with the
+If you would like to boot Linux into a specific video mode you may pass
+a video mode option on the kernel the command line.  Two formats are available.
+One uses a video
+.Ar mode-id
+as
+.Sy video=ps3fb:mode:
+.Ar mode-id ,
+and the other uses a video mode name as
 .Sy video=
-option on the kernel commad line.
+.Ar mode-name .
+See the 
+.Ar EXAMPLES
+section below for more information.
 .El
 
 .Sh EXAMPLES
@@ -160,6 +208,18 @@ screen mode:
 ps3-video-mode --mode=3 --full-screen
 ps3-video-mode --mode=131
 .Ed
+
+The following two examples both set the video mode to 50Hz 1080p from the
+kernel command line:
+
+.Bd -literal -offset indent
+vmlinux video=1080p50
+vmlinux video=ps3fb:mode:10
+.Ed
+
+.Sh SEE ALSO
+.\" ========
+fbset(8)
 
 .Sh AUTHOR
 .\" ======
