@@ -163,7 +163,7 @@ The full range mode
 .Sy --full-range
 adjusts the dynamic range of the video output RGB values.
 .Pp
-This setting effects the video output signal on both the analog and HDMI
+This setting affects the video output signal on both the analog and HDMI
 ports, but is only useful with some HDMI displays.
 When this option is not enabled the video output signal will have an
 RGB dynamic range of 16 to 235, and when enabled will have an RGB
@@ -182,8 +182,8 @@ suppresses the Mach Band Effect.  See http://en.wikipedia.org/wiki/Mach_bands.
 .\" -----------
 Don’t change the display resolution while sound is playing.
 .Pp
-Don’t change the display resolution from Xwindows.  If you do, you
-will need to restart the Xserver.  This is because the X frame buffer
+Don’t change the display resolution from X.  If you do, you
+will need to restart the X server.  This is because the X frame buffer
 driver assumes a frame buffer has a fixed line length.
 .Pp
 If you would like to boot Linux into a specific video mode you may pass
@@ -215,7 +215,7 @@ vmlinux video=wuxga ...                  (3)
 Examples (4) and (5) are equivelent, and both set the video mode to
 50Hz 1080p:
 .Bd -literal -offset indent
-vmlinux video=1080p ...                  (4)
+vmlinux video=1080p@50 ...               (4)
 vmlinux video=ps3fb:mode:10 ...          (5)
 .Ed
 .\"
