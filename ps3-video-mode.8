@@ -23,11 +23,12 @@
 .Dd ""
 .Dt ps3-video-mode 8
 .Os
+.\"
 .Sh NAME
 .\" ====
 .Nm ps3-video-mode
 .Nd PS3 video mode utility
-
+.\"
 .Sh SYNOPSIS
 .\" ========
 .Nm
@@ -38,13 +39,13 @@
 .Op Fl d, -dither
 .Op Fl h, -help
 .Op Fl -version
-
+.\"
 .Sh DESCRIPTION
 .\" ===========
 The ps3-video-mode utility is used to display or change the video mode
 of the PS3 game console.  The default behavior is to display the current
 video mode ID.
-
+.\"
 .Sh OPTIONS
 .\" =======
 .Bl -tag -width indent
@@ -76,47 +77,63 @@ Print a help message.
 .It Fl -version
 Display the program version number.
 .El
-
+.\"
 .Sh NOTES
 .\" =====
-
-.Ss Video Mode IDs
-.\" --------------
+.\"
+.Ss Video Mode IDs and Mode Names
+.\" -----------------------------
 The supported video
 .Ar mode-id
-values are as follows:
+values, coresponding
+.Ar mode-name
+values, and screen resolutions are as follows:
 .Pp
 .Bd -literal -offset indent
-AUTO
-       0: auto detect (480i/576i if not HDMI)
+AUTO Detect Mode:
+       0: auto (480i/576i if not HDMI)
 
-YUV 60 Hz
-       1: 480i   (576x384)
-       2: 480p   (576x384)
-       3: 720p  (1124x644)
-       4: 1080i (1688x964)
-       5: 1080p (1688x964)
+60 Hz Broadcast Modes:
+       1: 480i    (576 x 384)
+       2: 480p    (576 x 384)
+       3: 720p   (1124 x 644)
+       4: 1080i  (1688 x 964)
+       5: 1080p  (1688 x 964)
 
-YUV 50 Hz
-       6: 576i   (576x460)
-       7: 576p   (576x460)
-       8: 720p  (1124x644)
-       9: 1080i (1688x964)
-      10: 1080p (1688x964)
+50 Hz Broadcast Modes:
+       6: 576i    (576 x 460)
+       7: 576p    (576 x 460)
+       8: 720p   (1124 x 644)
+       9: 1080i  (1688 x 964)
+      10: 1080p  (1688 x 964)
 
-VESA
-      11: WXGA  (1280x768)
-      12: SXGA  (1280x1024)
-      13: WUXGA (1920x1200)
+VESA Modes:
+      11: wxga   (1280 x 768)
+      12: sxga   (1280 x 1024)
+      13: wuxga  (1920 x 1200)
+
+60 Hz Full Screen Broadcast Modes:
+     129: 480if   (720 x 480)
+     130: 480pf   (720 x 480)
+     131: 720pf  (1280 x 720)
+     132: 1080if (1920 x 1080)
+     133: 1080pf (1920 x 1080)
+
+50 Hz Full Screen Broadcast Modes:
+     134: 576if   (720 x 576)
+     135: 576pf   (720 x 576)
+     136: 720pf  (1280 x 720)
+     137: 1080if (1920 x 1080)
+     138: 1080pf (1920 x 1080)
 .Ed
 .Pp
-Note that VESA resolutions are only valid for the HDMI port.
+Note that VESA modes are only valid for the HDMI port.
 .Pp
 The mode options
 .Sy --rgb, --full-screen, --full-range
 and
 .Sy --dither
-can also be specified via the
+can be specified via the
 .Ar mode-id
 as follows:
 .Bd -literal -offset indent
@@ -125,13 +142,13 @@ Full screen mode: <video mode ID> + 128
 Full range mode:  <video mode ID> + 1536
 Dither mode:      <video mode ID> + 2048
 .Ed
-
+.\"
 .Ss RGB Color Space Mode
 .\" --------------------
 The RGB color space mode
 .Sy --rgb
 is only valid for the analog port.  The default is to use the YUV color space.
-
+.\"
 .Ss Full Screen Mode
 .\" ----------------
 Originally 480/576i, 480/576p, 720p, 1080i, and 1080p were analog broadcast
@@ -139,45 +156,30 @@ resolutions that included overscan.  The full screen mode option
 .Sy --full-screen
 causes the overscan region of the broadcast modes to be used for
 pixel display.  Not all displays can support full screen mode.
-.Pp
-The full screen resolutions are as follows:
-.Bd -literal -offset indent
-480i   (720×480)
-480p   (720×480)
-576i   (720x576)
-576p   (720x576)
-720p  (1280×720)
-1080i (1920×1080)
-1080p (1920×1080)
-.Ed
+.\"
 .Ss RGB Full Range Mode
 .\" -------------------
 The full range mode
 .Sy --full-range
 adjusts the dynamic range of the video output RGB values.
 .Pp
-This setting effects both the analog and HDMI output signals, but is only
-useful for some HDMI displays.
+This setting effects the video output signal on both the analog and HDMI
+ports, but is only useful with some HDMI displays.
 When this option is not enabled the video output signal will have an
 RGB dynamic range of 16 to 235, and when enabled will have an RGB
 dynamic range of 0 to 255.
 This option must be specified by the user because the HDMI information
 received from the attached display does not specify whether the display
 supports RGB full range mode or not.
-To test this option, disable the option and note the
-color level of some black and white areas of the screen, then
-enable the option and see if the blacks seem blacker, and the whites
-whiter.
-
+.\"
 .Ss Dither Mode
 .\" -----------
 The dither mode option
 .Sy --dither
 suppresses the Mach Band Effect.  See http://en.wikipedia.org/wiki/Mach_bands.
-
+.\"
 .Ss Other Notes
 .\" -----------
-.Bl -compact
 Don’t change the display resolution while sound is playing.
 .Pp
 Don’t change the display resolution from Xwindows.  If you do, you
@@ -186,45 +188,45 @@ driver assumes a frame buffer has a fixed line length.
 .Pp
 If you would like to boot Linux into a specific video mode you may pass
 a video mode option on the kernel the command line.  Two formats are available.
-One uses a video
+One uses a video mode name as
+.Sy video= Ns Ar mode-name ,
+and the other uses a video
 .Ar mode-id
 as
-.Sy video=ps3fb:mode:
-.Ar mode-id ,
-and the other uses a video mode name as
-.Sy video=
-.Ar mode-name .
-See the 
+.Sy video=ps3fb:mode: Ns Ar mode-id .
+See the
 .Ar EXAMPLES
 section below for more information.
-.El
-
+.\"
 .Sh EXAMPLES
 .\" ========
-The following two examples both set the video mode to 60Hz 720p full
-screen mode:
-
+Examples (1) and (2) are equivelent, and both set the video mode to
+60Hz 720p full screen:
 .Bd -literal -offset indent
-ps3-video-mode --mode=3 --full-screen
-ps3-video-mode --mode=131
+ps3-video-mode --mode=3 --full-screen    (1)
+ps3-video-mode --mode=131                (2)
 .Ed
-
-The following two examples both set the video mode to 50Hz 1080p from the
-kernel command line:
-
+.Pp
+Example (3) uses the kernel command line to set the video mode to VESA WUXGA:
 .Bd -literal -offset indent
-vmlinux video=1080p50
-vmlinux video=ps3fb:mode:10
+vmlinux video=wuxga ...                  (3)
 .Ed
-
+.Pp
+Examples (4) and (5) are equivelent, and both set the video mode to
+50Hz 1080p:
+.Bd -literal -offset indent
+vmlinux video=1080p ...                  (4)
+vmlinux video=ps3fb:mode:10 ...          (5)
+.Ed
+.\"
 .Sh SEE ALSO
 .\" ========
-fbset(8)
-
+.Xr fbset 8
+.\"
 .Sh AUTHOR
 .\" ======
 Written by Masashi Kimoto and Geoff Levand.
-
+.\"
 .Sh REPORTING BUGS
 .\" ==============
 Report bugs to Geoff Levand <geoffrey.levand@am.sony.com>.
