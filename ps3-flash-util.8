@@ -17,8 +17,11 @@
 .\" License along with this library; if not, write to the Free Software
 .\" Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307 USA
 .\"
-.\" Maintainer's note: For syntax help see the man pages for 'mdoc' and
-.\" 'mdoc.samples'.
+.\" Maintainer's Notes:
+.\"  * For syntax help see the man pages for 'mdoc' and 'mdoc.samples'.
+.\"  * To check syntax use this:
+.\"    'groff -C -mtty-char -Tutf8 -man ps3-flash-util.8'.
+.\"  * To check format use this: 'less ps3-flash-util.8'.
 .\"
 .Dd ""
 .Dt ps3-flash-util 8
@@ -39,9 +42,9 @@
 .Op Fl r, -set-raw | Fl z, -set-gzip
 .Op Fl F, -db-format
 .Op Fl P, -db-print Ar owner Ar key
-.Op Fl D, -db-dword Ar owner Ar key Ar dword
-.Op Fl W, -db-word Ar owner Ar key Ar word
-.Op Fl H, -db-half Ar owner Ar key Ar half
+.Op Fl D, -db-write-dword Ar owner Ar key Ar dword
+.Op Fl W, -db-write-word Ar owner Ar key Ar word
+.Op Fl H, -db-write-half Ar owner Ar key Ar half
 .Op Fl R, -db-remove Ar owner Ar key
 .Op Fl L, -db-list-known
 .Op Fl h, -help
@@ -92,17 +95,17 @@ Any existing data in the flash memory will be lost.
 Print owner:key database entries.  A negative one (-1) value for owner or key
 can be used as a wildcard to match any owner or key.
 .\"
-.It Fl D, -db-dword Ar owner Ar key Ar dword
+.It Fl D, -db-write-dword Ar owner Ar key Ar dword
 Add or update a 64 bit owner:key database entry.  The
 .Ar dword
 argument supports input matching the scanf "%Li" format specification.
 .\"
-.It Fl W, -db-word Ar owner Ar key Ar word
+.It Fl W, -db-write-word Ar owner Ar key Ar word
 Add or update a 32 bit owner:key database entry.  The
 .Ar word
 argument supports input matching the scanf "%Li" format specification.
 .\"
-.It Fl H, -db-half Ar owner Ar key Ar half
+.It Fl H, -db-write-half Ar owner Ar key Ar half
 Add or update a 16 bit owner:key database entry.  The
 .Ar half
 argument supports input matching the scanf "%Li" format specification.

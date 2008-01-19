@@ -24,6 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <getopt.h>
 #include <inttypes.h>
 #include <ps3-flash.h>
 
@@ -69,63 +70,117 @@ struct db_op_entry {
 	struct db_op_entry *next;
 };
 
+static void print_version(void)
+{
+	printf(PS3_UTILS_VERSION);
+}
+
 static void print_usage(void)
 {
 	printf(PS3_UTILS_VERSION);
 	printf(
-"OPTIONS\n"
-"     -h      Print a help message.\n"
+"SYNOPSIS\n"
+"     ps3-flash-util [-d, --device flash-dev] [-s, --show-settings]\n"
+"                    [-w, --write-image image-file]\n"
+"                    [-g, --set-game-os | -o, --set-other-os]\n"
+"                    [-r, --set-raw | -z, --set-gzip] [-F, --db-format]\n"
+"                    [-P, --db-print owner key]\n"
+"                    [-D, --db-write-dword owner key dword]\n"
+"                    [-W, --db-write-word owner key word]\n"
+"                    [-H, --db-write-half owner key half] [-R, --db-remove owner key]\n"
+"                    [-L, --db-list-known] [-h, --help] [-v, --verbose]\n"
+"                    [--version]\n"
 "\n"
-"     -d flash-dev\n"
+"OPTIONS\n"
+"     -d, --device flash-dev\n"
 "             Use the flash device node flash-dev (default=/dev/ps3flash).\n"
 "\n"
-"     -s      Show the current flash settings.\n"
+"     -s, --show-settings\n"
+"             Show the current flash settings (non-destructive).\n"
 "\n"
-"     -w image-file\n"
-"             Write the Other OS image image-file to flash memory (’-’ for data\n"
-"             on stdin).\n"
+"     -w, --write-image image-file\n"
+"             Write the Other OS image image-file to flash memory and update\n"
+"             the OS area header with information for the new image.  This is\n"
+"             the option to use to write a new bootloader image to flash mem-\n"
+"             ory.  Use ’-’ for data on stdin.\n"
 "\n"
-"     -g      Set the boot flag to Game OS.\n"
+"     -g, --set-game-os\n"
+"             Set the system boot flag to Game OS.\n"
 "\n"
-"     -o      Set the boot flag to Other OS.\n"
+"     -o, --set-other-os\n"
+"             Set the system boot flag to Other OS.\n"
 "\n"
-"     -r      Set the compression flag to raw (not compressed).\n"
+"     -r, --set-raw\n"
+"             Set the Other OS image compression flag to raw (not compressed).\n"
 "\n"
-"     -z      Set the compression flag to gzip compressed.\n"
+"     -z, --set-gzip\n"
+"             Set the Other OS image compression flag to gzip compressed.\n"
 "\n"
-"     -F      Format (write) an empty Other OS database to flash memory.  Any\n"
+"     -F, --db-format\n"
+"             Format (write) an empty Other OS database to flash memory.  Any\n"
 "             existing data in the flash memory will be lost.\n"
 "\n"
-"     -P owner key\n"
+"     -P, --db-print owner key\n"
 "             Print owner:key database entries.  A negative one (-1) value for\n"
 "             owner or key can be used as a wildcard to match any owner or key.\n"
 "\n"
-"     -D owner key dword\n"
+"     -D, --db-dword owner key dword\n"
 "             Add or update a 64 bit owner:key database entry.  The dword argu-\n"
 "             ment supports input matching the scanf \"%%Li\" format specifica-\n"
 "             tion.\n"
 "\n"
-"     -W owner key word\n"
+"     -W, --db-word owner key word\n"
 "             Add or update a 32 bit owner:key database entry.  The word argu-\n"
 "             ment supports input matching the scanf \"%%Li\" format specifica-\n"
 "             tion.\n"
 "\n"
-"     -H owner key half\n"
+"     -H, --db-half owner key half\n"
 "             Add or update a 16 bit owner:key database entry.  The half argu-\n"
 "             ment supports input matching the scanf \"%%Li\" format specifica-\n"
 "             tion.\n"
 "\n"
-"     -R owner key\n"
+"     -R, --db-remove owner key\n"
 "             Remove an owner:key entry from the database.  A negative one (-1)\n"
 "             value for owner or key can be used as a wildcard to match any\n"
 "             owner or key.\n"
 "\n"
-"     -L      List known database owners and keys.\n"
+"     -L, --db-list-known\n"
+"             List known database owners and keys.\n"
 "\n"
-"     -v      Program verbosity level.  The level is additive.\n\n"
+"     -h, --help\n"
+"             Print a help message.\n"
+"\n"
+"     -v, --verbose\n"
+"             Program verbosity level.  The level is additive.\n"
+"\n"
+"     --version\n"
+"             Display the program version number.\n"
 	);
 	printf(PS3_UTILS_BUGREPORT);
 }
+
+static struct option long_options[] = {
+	{"device",         required_argument, NULL, 'd'},
+	{"show-settings",  no_argument,       NULL, 's'},
+	{"write-image",    required_argument, NULL, 'w'},
+	{"set-game-os",    no_argument,       NULL, 'g'},
+	{"set-other-os",   no_argument,       NULL, 'o'},
+	{"set-raw",        no_argument,       NULL, 'r'},
+	{"set-gzip",       no_argument,       NULL, 'z'},
+	{"db-format",      no_argument,       NULL, 'F'},
+	{"db-print",       required_argument, NULL, 'P'},
+	{"db-write-dword", required_argument, NULL, 'D'},
+	{"db-write-word",  required_argument, NULL, 'W'},
+	{"db-write-half",  required_argument, NULL, 'H'},
+	{"db-remove",      required_argument, NULL, 'R'},
+	{"db-list-known",  no_argument,       NULL, 'L'},
+	{"help",           no_argument,       NULL, 'h'},
+	{"verbose",        no_argument,       NULL, 'v'},
+	{"version",        no_argument,       NULL, 'V'},
+	{ NULL,            0,                 NULL, 0},
+};
+
+static const char short_options[] = "d:sw:gorzFP:D:W:H:R:LhvV";
 
 /**
  * enum opt_value - Tri-state options variables.
@@ -139,6 +194,7 @@ enum opt_value {opt_undef = 0, opt_yes, opt_no};
 
 struct opts {
 	unsigned int verbosity;
+	unsigned int show_version;
 	unsigned int show_help;
 	unsigned int show_settings;
 	unsigned int boot_other_os;
@@ -155,6 +211,7 @@ static void opts_dump(const struct opts* opts)
 	struct db_op_entry *p;
 
 	DBG("verbosity        %d\n", opts->verbosity);
+	DBG("show_version     %d\n", opts->show_version);
 	DBG("show_help        %d\n", opts->show_help);
 	DBG("show_settings    %d\n", opts->show_settings);
 	DBG("boot_other_os    %d\n", opts->boot_other_os);
@@ -225,30 +282,6 @@ static void db_list_owners(void)
 }
 
 /**
- * pickup_str - Pickup a string option from the command line.
- */
-
-static int pickup_str(char *argv[], const char **pp)
-{
-	DBG(" -> %s:%d: %s %s\n", __func__, __LINE__, argv[0], argv[1]);
-
-	if (argv[0][2]) {
-		fprintf(stderr, "bad option: '%c' in '%s'\n", argv[0][2],
-			argv[0]);
-		return -1;
-	}
-
-	if (!argv[1] || (argv[1][0] == '-' && argv[1][1])) {
-		fprintf(stderr, "empty option: -%c in '%s'\n", argv[0][1],
-			argv[0]);
-		return -1;
-	}
-
-	*pp = argv[1];
-	return 0;
-}
-
-/**
  * pickup_db_op_entry - Pickup a database option from the command line.
  */
 
@@ -263,12 +296,6 @@ static int pickup_db_op_entry(char *argv[], enum db_op_type type,
 
 	memset(&e, 0, sizeof(struct db_op_entry));
 	values[0] = values[1] = values[2] = 0;
-
-	if (argv[0][2]) {
-		fprintf(stderr, "bad option: '%c' in '%s'\n", argv[0][2],
-			argv[0]);
-		return -1;
-	}
 
 	for (i = 0; i < required; i++) {
 		if (!argv[i + 1]) {
@@ -288,8 +315,8 @@ static int pickup_db_op_entry(char *argv[], enum db_op_type type,
 			return -1;
 		}
 
-		//DBG("%s:%d: (%u) found '%s' => %llu (%llxh)\n", __func__, __LINE__,
-		//	i, argv[i + 1], values[i], values[i]);
+		DBG("%s:%d: (%u) found '%s' => %llu (%llxh)\n", __func__,
+			__LINE__, i, argv[i + 1], values[i], values[i]);
 	}
 
 	if((int)values[0] != OS_AREA_DB_OWNER_ANY
@@ -340,160 +367,140 @@ static int opts_parse(struct opts* opts, int argc, char *argv[])
 {
 	int result;
 	int got_work = 0;
-	int i;
 
-	memset(opts, 0, sizeof(struct opts));
+	memset(opts, 0, sizeof(*opts));
 
-	if (argc < 2)
-		return -1;
+	while(1) {
+		int c = getopt_long(argc, argv, short_options, long_options,
+			NULL);
 
-	for (i = 1; i < argc; i++) {
-		const char* p = argv[i];
+		if (c == EOF)
+			break;
 
-		if (*p != '-') {
-			fprintf(stderr, "unknown option: %s\n\n", p);
-			return -1;
+		if (0) {
+			DBG("%s:%d: '%c'\n", __func__, __LINE__, (char)c);
+			DBG("%s:%d: optind = %d\n", __func__, __LINE__, optind);
+			DBG("%s:%d: optarg = '%s'\n", __func__, __LINE__,
+				(optarg ? optarg : ""));
+			DBG("%s:%d: argv[optind] = '%s'\n", __func__, __LINE__,
+				argv[optind]);
 		}
 
-next_opt:
-		p++;
-		switch (*p) {
-		case '\0':
-			DBG("%s:%d: done\n", __func__, __LINE__);
-			break;
-		case 'h':
-			opts->show_help = opt_yes;
-			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
-			goto next_opt;
+		switch(c) {
 		case 'd':
-			result = pickup_str(&argv[i], &opts->device);
-			if (result) {
-				fprintf(stderr, "%s:%d: parse failed: -%c\n\n",
-					__func__, __LINE__, *p);
-				return -1;
-			}
-			i++;
-			got_work++;
-			DBG("%s:%d: found %c, device '%s'\n", __func__,
-				__LINE__, *p, opts->device);
-			continue;
+			opts->device = optarg;
+			break;
 		case 's':
 			opts->show_settings = opt_yes;
 			got_work++;
-			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
-			goto next_opt;
+			break;
 		case 'w':
-			result = pickup_str(&argv[i], &opts->image);
-			if (result) {
-				fprintf(stderr, "%s:%d: parse failed: -%c\n\n",
-					__func__, __LINE__, *p);
-				return -1;
-			}
-			i++;
+			opts->image = optarg;
 			got_work++;
-			DBG("%s:%d: found %c, image '%s'\n", __func__,
-				__LINE__, *p, opts->image);
-			continue;
+			break;
 		case 'g':
 			opts->boot_other_os = opt_no;
 			got_work++;
-			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
-			goto next_opt;
+			break;
 		case 'o':
 			opts->boot_other_os = opt_yes;
 			got_work++;
-			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
-			goto next_opt;
+			break;
 		case 'z':
 			opts->compressed_image = opt_yes;
 			got_work++;
-			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
-			goto next_opt;
+			break;
 		case 'r':
 			opts->compressed_image = opt_no;
 			got_work++;
-			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
-			goto next_opt;
-		case 'v':
-			opts->verbosity++;
-			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
-			goto next_opt;
+			break;
 		case 'F':
 			opts->db_format = opt_yes;
 			got_work++;
-			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
-			goto next_opt;
+			break;
 		case 'P':
-			result = pickup_db_op_entry(&argv[i], op_print, 2,
-				&opts->db_op_list);
+			result = pickup_db_op_entry(&argv[optind - 2],
+				op_print, 2, &opts->db_op_list);
 			if (result) {
-				fprintf(stderr, "%s:%d: parse failed: -%c\n\n",
-					__func__, __LINE__, *p);
+				fprintf(stderr, "parse failed: %s\n\n",
+					argv[optind - 2]);
 				return -1;
 			}
-			i += 2;
+			optind += 1;
 			got_work++;
-			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
-			goto next_opt;
+			break;
 		case 'D':
-			result = pickup_db_op_entry(&argv[i], op_set_64, 3,
-				&opts->db_op_list);
+			result = pickup_db_op_entry(&argv[optind - 2],
+				op_set_64, 3, &opts->db_op_list);
 			if (result) {
-				fprintf(stderr, "%s:%d: parse failed: -%c\n\n",
-					__func__, __LINE__, *p);
+				fprintf(stderr, "parse failed: %s\n\n",
+					argv[optind - 2]);
 				return -1;
 			}
-			i += 3;
+			optind += 2;
 			got_work++;
-			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
-			goto next_opt;
+			break;
 		case 'W':
-			result = pickup_db_op_entry(&argv[i], op_set_32, 3,
-				&opts->db_op_list);
+			result = pickup_db_op_entry(&argv[optind - 2],
+				op_set_32, 3, &opts->db_op_list);
 			if (result) {
-				fprintf(stderr, "parse failed: -%c\n\n", *p);
+				fprintf(stderr, "parse failed: %s\n\n",
+					argv[optind - 2]);
 				return -1;
 			}
-			i += 3;
+			optind += 2;
 			got_work++;
-			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
-			goto next_opt;
+			break;
 		case 'H':
-			result = pickup_db_op_entry(&argv[i], op_set_16, 3,
-				&opts->db_op_list);
+			result = pickup_db_op_entry(&argv[optind - 2],
+				op_set_32, 3, &opts->db_op_list);
 			if (result) {
-				fprintf(stderr, "%s:%d: parse failed: -%c\n\n",
-					__func__, __LINE__, *p);
+				fprintf(stderr, "parse failed: %s\n\n",
+					argv[optind - 2]);
 				return -1;
 			}
-			i += 3;
+			optind += 2;
 			got_work++;
-			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
-			goto next_opt;
+			break;
 		case 'R':
-			result = pickup_db_op_entry(&argv[i], op_remove, 2,
-				&opts->db_op_list);
+			result = pickup_db_op_entry(&argv[optind - 2],
+				op_remove, 2, &opts->db_op_list);
 			if (result) {
-				fprintf(stderr, "%s:%d: parse failed: -%c\n\n",
-					__func__, __LINE__, *p);
+				fprintf(stderr, "parse failed: %s\n\n",
+					argv[optind - 2]);
 				return -1;
 			}
-			i += 2;
+			optind += 1;
 			got_work++;
-			//DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
-			goto next_opt;
+			break;
 		case 'L':
 			opts->db_list_owners = opt_yes;
 			got_work++;
-			DBG("%s:%d: found %c\n", __func__, __LINE__, *p);
-			goto next_opt;
+			break;
+		case 'h':
+			opts->show_help = opt_yes;
+			got_work++;
+			break;
+		case 'v':
+			opts->verbosity++;
+			break;
+		case 'V':
+			opts->show_version = opt_yes;
+			got_work++;
+			break;
 		default:
-			fprintf(stderr, "unknown option: -%c\n\n", *p);
+			opts->show_help = opt_yes;
 			return -1;
 		}
 	}
-	//DBG(" <- %s:%d\n", __func__, __LINE__);
-	return got_work ? 0 : -1;
+
+	if (0) {
+		DBG("%s:%d: argc     %d\n", __func__, __LINE__, argc);
+		DBG("%s:%d: optind   %d\n", __func__, __LINE__, optind);
+		DBG("%s:%d: got_work %d\n", __func__, __LINE__, got_work);
+	}
+
+	return !got_work;
 }
 
 static int process_op_list(const struct db_op_entry* db_op_list,
@@ -571,11 +578,17 @@ int main(int argc, char *argv[])
 
 	if (result) {
 		print_usage();
+		DBG("%s:%d: failed.\n", __func__, __LINE__);
 		exit(1);
 	}
 
 	if (opts.show_help) {
 		print_usage();
+		exit(0);
+	}
+
+	if (opts.show_version) {
+		print_version();
 		exit(0);
 	}
 
@@ -609,7 +622,7 @@ int main(int argc, char *argv[])
 	}
 
 	found_db = !os_area_db_read(&db, &header, dev);
-	
+
 	if (opts.show_settings)
 		show_settings(&header, &params, found_db ? &db : NULL);
 
