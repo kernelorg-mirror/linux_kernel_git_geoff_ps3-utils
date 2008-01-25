@@ -25,6 +25,9 @@
 #include <asm/ps3av.h>
 #endif
 
+#if !defined(HAVE_DECL_PS3AV_MODE_MASK) || !HAVE_DECL_PS3AV_MODE_MASK
+#define PS3AV_MODE_MASK      0x000F
+#endif
 #if !defined(HAVE_DECL_PS3AV_MODE_RGB) || !HAVE_DECL_PS3AV_MODE_RGB
 #define PS3AV_MODE_RGB       0x0020
 #endif

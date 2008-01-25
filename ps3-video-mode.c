@@ -14,7 +14,7 @@
  *  GNU General Public License for more details.
  *
  *  You should have received a copy of the GNU General Public License
- *  along with this program; if not, write to the Free Software
+ *  along with this rrogram; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
@@ -30,7 +30,6 @@
 #include <errno.h>
 #include <stdint.h>
 #include <sys/ioctl.h>
-
 #include "ps3-av.h"
 
 #define PS3_UTILS_APP_NAME "ps3-video-mode"
@@ -47,121 +46,152 @@
 #define PS3_UTILS_BUGREPORT ""
 #endif
 
-#define FB_NAME "/dev/fb0"
+#if defined(DEBUG)
+#define DBG(_args...) do {printf(_args);} while(0)
+#else
+static inline int __attribute__ ((format (printf, 1, 2)))
+ 
+	DBG(__attribute__((unused)) const char *fmt, ...) {return 0;}
+#endif
+
+static const char fb_dev[] = "/dev/fb0";
 
 #define PS3FB_IOCTL_SETMODE          _IOW('r',  1, int)
 #define PS3FB_IOCTL_GETMODE          _IOR('r',  2, int)
 
-struct option long_options[] = {
-	{ "help"  , 0, NULL, 'h' },
-	{ "video" , 1, NULL, 'v' }, /* video mode */
-	{ "rgb"   , 0, NULL, 'r' }, /* RGB color space */
-	{ "full"  , 0, NULL, 'f' }, /* full screen mode */
-	{ "color" , 0, NULL, 'c' }, /* HDMI full range */
-	{ "dither", 0, NULL, 'd' }, /* dither ON */
-	{ "hdcp"  , 0, NULL, 'H' }, /* HDCP OFF, Retail PS3 product doesn't support this */
-	{ NULL    , 0, NULL,  0  }
-};
+static void print_version(void)
+{
+	printf(PS3_UTILS_VERSION);
+}
 
-static void usage(void)
+static void print_usage(void)
 {
 	printf(PS3_UTILS_VERSION);
 	printf(
-	"Usage:\n"
-	"  " PS3_UTILS_APP_NAME " [options]\n"
-	"\n"
-	"Options:\n"
-	"  --help,  -h          print this message\n"
-	"  --video, -v <ID>     set video mode ID\n"
-	"  --full,  -f          use full screen mode\n"
-	"  --color, -c          use HDMI full range\n"
-	"  --dither,-d          use dither ON mode\n"
-	"\n"
-	"Video mode ID:\n"
-	"  0:auto mode \n"
-	"  YUV 60Hz  1:480i  2:480p  3:720p  4:1080i  5:1080p\n"
-	"  YUV 50Hz  6:576i  7:576p  8:720p  9:1080i 10:1080p\n"
-	"  RGB 60Hz 33:480i 34:480p 35:720p 36:1080i 37:1080p\n"
-	"  RGB 50Hz 38:576i 39:576p 40:720p 41:1080i 42:1080p\n"
-	"  VESA     11:WXGA 12:SXGA 13:WUXGA\n"
-	"\n"
-	"  full screen mode: <video mode ID> + 128\n"
-	"  dither ON mode  : <video mode ID> + 2048\n" 
-	"\n"
-	"Example:\n"
-	"  " PS3_UTILS_APP_NAME " -v 3 -f    720p 60Hz with full screen mode.\n"
-	"  " PS3_UTILS_APP_NAME " -v 131     Same as above.\n"
-	"\n"
-	"If no argument is given, displays the current video mode.\n"
+"SYNOPSIS\n"
+"     ps3-video-mode [-m, --mode mode-id] [-r, --rgb] [-f, --full-screen]\n"
+"                    [-g, --full-range] [-d, --dither] [-h, --help] [--version]\n"
+"\n"
+"OPTIONS\n"
+"     -m, --mode mode-id\n"
+"             Set the system video mode to mode-id.\n"
+"\n"
+"     -r, --rgb\n"
+"             Use RGB color space mode.\n"
+"\n"
+"     -f, --full-screen\n"
+"             Use full screen mode.\n"
+"\n"
+"     -g, --full-range\n"
+"             Use full range mode.\n"
+"\n"
+"     -d, --dither\n"
+"             Use dither mode.\n"
+"\n"
+"     -h, --help\n"
+"             Print a help message.\n"
+"\n"
+"     --version\n"
+"             Display the program version number.\n\n"
 	);
 	printf(PS3_UTILS_BUGREPORT);
-	exit(1);
 }
+
+static const struct option long_options[] = {
+	{"mode",        required_argument, NULL, 'm'},
+	{"rgb",         no_argument,       NULL, 'r'},
+	{"full-screen", no_argument,       NULL, 'f'},
+	{"full-range",  no_argument,       NULL, 'g'},
+	{"dither",      no_argument,       NULL, 'd'},
+	{"hdcp" ,       no_argument,       NULL, 'H'}, /* HDCP OFF, no support on retail PS3 */
+	{"video" ,      required_argument, NULL, 'v'}, /* legacy option */
+	{"help",        no_argument,       NULL, 'h'},
+	{"version",     no_argument,       NULL, 'V'},
+	{ NULL,         0,                 NULL, 0},
+};
+
+static const char short_options[] = "m:rfgdHv:hV";
 
 int main(int argc, char *argv[])
 {
-	int fd, res, c;
-	int vid = -1;
-	int opt = 0;
+	int result;
+	int mode = -1;
+	int flags = 0;
+	int fd;
 
-	while((c = getopt_long(argc, argv, "hv:rfcdH", long_options, NULL))
-		!= EOF) {
+	while(1) {
+		int c = getopt_long(argc, argv, short_options, long_options,
+			NULL);
+
+		if (c == EOF)
+			break;
+
 		switch(c) {
 		case 'v':
-			vid = atoi(optarg);
+			fprintf(stderr, "WARNING: option -v obsolete, use -m\n");
+			/* fall through to 'm' */
+		case 'm':
+			mode = atoi(optarg);
 			break;
 		case 'r':
-			opt |= PS3AV_MODE_RGB;
+			flags |= PS3AV_MODE_RGB;
 			break;
 		case 'f':
-			opt |= PS3AV_MODE_FULL;
+			flags |= PS3AV_MODE_FULL;
 			break;
-		case 'c':
-			opt |= PS3AV_MODE_COLOR;
-			opt |= PS3AV_MODE_WHITE;
+		case 'g':
+			flags |= PS3AV_MODE_COLOR;
+			flags |= PS3AV_MODE_WHITE;
 			break;
 		case 'd':
-			opt |= PS3AV_MODE_DITHER;
+			flags |= PS3AV_MODE_DITHER;
 			break;
 		case 'H':
-			opt |= PS3AV_MODE_HDCP_OFF;
+			flags |= PS3AV_MODE_HDCP_OFF;
 			break;
+		case 'V':
+			print_version();
+			exit(0);
 		case 'h':
 		default:
-			usage();
-			exit(1);
-			break;
+			print_usage();
+			exit(0);
 		}
 	}
 
-	vid |= opt;
+	fd = open(fb_dev, O_RDWR);
 
-	/* open device */
-	if ((fd = open(FB_NAME, O_RDWR)) < 0) {
-		printf("error open:%d\n", fd);
-		return -1;
+	if (fd < 0) {
+		DBG("%s:%d: open failed.\n", __func__, __LINE__);
+		perror(fb_dev);
+		exit(1);
 	}
 
-	/* ioctl */
-	if (vid < 0) {
-		vid = 0;
-		if ((res = ioctl(fd, PS3FB_IOCTL_GETMODE, (unsigned long)&vid)) 
-				< 0) {
-			printf("PS3FB_IOCTL_GETMODE failed, status %d\n", res);
-		} else {
-			printf("%d\n", vid);
+	if (mode < 0 && flags) {
+		DBG("%s:%d: flags without mode.\n", __func__, __LINE__);
+		print_usage();
+		exit(1);
+	}
+
+	if (mode < 0) {
+		result = ioctl(fd, PS3FB_IOCTL_GETMODE, (unsigned long)&mode);
+		if (result < 0) {
+			close(fd);
+			perror("PS3FB_IOCTL_GETMODE failed");
+			exit(1);
 		}
 	} else {
-		if ((res = ioctl(fd, PS3FB_IOCTL_SETMODE, (unsigned long)&vid))
-				< 0) {
-			printf("PS3FB_IOCTL_SETMODE failed, status %d\n", res);
-		} else {
-			printf("video mode:%d\n", vid);
+		mode |= flags;
+		result = ioctl(fd, PS3FB_IOCTL_SETMODE, (unsigned long)&mode);
+		if (result < 0) {
+			close(fd);
+			perror("PS3FB_IOCTL_SETMODE failed");
+			exit(1);
 		}
 	}
 
-	/* close device */
 	close(fd);
+	printf("video mode:%d\n", mode);
 
 	return 0;
 }

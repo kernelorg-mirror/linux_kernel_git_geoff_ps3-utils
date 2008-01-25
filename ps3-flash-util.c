@@ -159,7 +159,7 @@ static void print_usage(void)
 	printf(PS3_UTILS_BUGREPORT);
 }
 
-static struct option long_options[] = {
+static const struct option long_options[] = {
 	{"device",         required_argument, NULL, 'd'},
 	{"show-settings",  no_argument,       NULL, 's'},
 	{"write-image",    required_argument, NULL, 'w'},
