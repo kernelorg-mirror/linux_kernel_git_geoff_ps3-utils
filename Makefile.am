@@ -26,6 +26,7 @@ EXTRA_DIST =                                \
  config.sub.patch                           \
  $(raw_bin_scripts)                         \
  $(addsuffix .in, $(composed_bin_scripts))  \
+ $(addsuffix .in, $(composed_sbin_scripts)) \
  ps3-utils.spec
 
 MAINTAINERCLEANFILES = Makefile.in
@@ -47,9 +48,10 @@ man_MANS =              \
  ps3-dump-bootloader.8  \
  ps3-flash-util.8       \
  ps3-rtc-init.8         \
+ ps3-utils.8            \
  ps3-video-mode.8
 
-CLEANFILES = $(composed_sbin_scripts)
+CLEANFILES = $(composed_bin_scripts)) $(composed_sbin_scripts)
 
 AM_CPPFLAGS =                \
  $(USER_INCLUDES)            \

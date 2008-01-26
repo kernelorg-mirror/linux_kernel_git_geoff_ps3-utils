@@ -47,6 +47,10 @@ fi
 
 set -x
 
+if [ "$1" ]; then
+	version=$1
+fi
+
 sed -e s,@version@,${version},g configure.ac.in > configure.ac
 
 aclocal

@@ -47,6 +47,10 @@ fi
 
 set -x
 
+if [ "$1" ]; then
+	version=$1
+fi
+
 sed -e s,@version@,${version},g configure.ac.in > configure.ac
 
 aclocal
@@ -55,7 +59,7 @@ autoheader
 automake --foreign --add-missing --copy
 autoconf
 
-pushd lib && ./bootstrap && popd
+pushd lib && ./bootstrap ${version} && popd
 
 if [ -e config.sub ]; then
 	patch -p1 < config.sub.patch
