@@ -32,19 +32,22 @@ MAINTAINERCLEANFILES = Makefile.in
 
 composed_sbin_scripts =      \
  ps3-boot-game-os            \
- ps3-dump-bootloader
+ ps3-dump-bootloader         \
+ ps3-rtc-init
 
 sbin_SCRIPTS =               \
  $(composed_sbin_scripts)
 
-bin_PROGRAMS =               \
+sbin_PROGRAMS =              \
+ ps3-flash-util              \
  ps3-video-mode
 
-sbin_PROGRAMS =              \
- ps3-flash-util
-
-man_MANS = \
- ps3-flash-util.8
+man_MANS =              \
+ ps3-boot-game-os.8     \
+ ps3-dump-bootloader.8  \
+ ps3-flash-util.8       \
+ ps3-rtc-init.8         \
+ ps3-video-mode.8
 
 CLEANFILES = $(composed_sbin_scripts)
 
@@ -87,6 +90,12 @@ ps3-boot-game-os: Makefile $(srcdir)/ps3-boot-game-os.in
 	mv $@.tmp $@
 
 ps3-dump-bootloader: Makefile $(srcdir)/ps3-dump-bootloader.in
+	rm -f $@ $@.tmp
+	$(edit) $(srcdir)/$@.in >$@.tmp
+	chmod +x $@.tmp
+	mv $@.tmp $@
+
+ps3-rtc-init: Makefile $(srcdir)/ps3-rtc-init.in
 	rm -f $@ $@.tmp
 	$(edit) $(srcdir)/$@.in >$@.tmp
 	chmod +x $@.tmp

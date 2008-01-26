@@ -23,22 +23,32 @@ usage() {
 	echo "ps3-boot-game-os (@PACKAGE_NAME@) @PACKAGE_VERSION@" >&2
 	echo "" >&2
 	echo "DESCRIPTION" >&2
-	echo "     Set the PS3 boot flag and reboot to game OS" >&2
+	echo "     The ps3-boot-game-os utility will set the system boot flag to Game OS and" >&2
+	echo "     reboot the system.  The system will reboot into the Game OS." >&2
 	echo "" >&2
 	echo "OPTIONS" >&2
-	echo "     -h, --help" >&2
-	echo "             Print a help message." >&2
-	echo "" >&2
 	echo "     -n, --no-reboot" >&2
 	echo "             Don't reboot system after setting boot flag." >&2
 	echo "" >&2
 	echo "     -p, --poweroff" >&2
 	echo "             Poweroff system after setting boot flag." >&2
+	echo "" >&2
+	echo "     -h, --help" >&2
+	echo "             Print a help message." >&2
+	echo "" >&2
+	echo "     -V, -version" >&2
+	echo "             Display the program version number." >&2
+	echo "" >&2
 	echo "SEE ALSO" >&2
-	echo "     ps3-flash-util" >&2
+	echo "     ps3-flash-util(8)" >&2
 	echo "" >&2
 	echo "Send bug reports to @PACKAGE_BUGREPORT@" >&2
 	echo "" >&2
+	exit 1
+}
+
+version() {
+	echo "ps3-boot-game-os (@PACKAGE_NAME@) @PACKAGE_VERSION@" >&2
 	exit 1
 }
 
@@ -51,6 +61,9 @@ while [ "$#" -gt 0 ]; do
 	;;
     -p | --poweroff)
 	cmd="poweroff"
+	;;
+    --version | -V)
+	version
 	;;
     *)
 	usage

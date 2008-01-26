@@ -23,7 +23,7 @@
 #include "ps3-flash.h"
 
 #if defined(DEBUG)
-#define DBG(_args...) do {printf(_args);} while(0)
+#define DBG(_args...) do {fprintf(stderr, _args);} while(0)
 #else
 static inline int __attribute__ ((format (printf, 1, 2)))
  
