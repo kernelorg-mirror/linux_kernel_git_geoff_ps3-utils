@@ -26,6 +26,7 @@ autom4te.cache
 config.guess
 config.h.in
 config.sub
+config.sub.orig
 configure.ac
 configure
 depcomp
