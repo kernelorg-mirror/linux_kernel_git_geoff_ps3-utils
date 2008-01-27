@@ -40,7 +40,9 @@ sbin_SCRIPTS =               \
  $(composed_sbin_scripts)
 
 sbin_PROGRAMS =              \
- ps3-flash-util              \
+ ps3-flash-util
+
+bin_PROGRAMS =               \
  ps3-video-mode
 
 man_MANS =              \
