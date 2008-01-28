@@ -25,9 +25,8 @@
 #if defined(DEBUG)
 #define DBG(_args...) do {fprintf(stderr, _args);} while(0)
 #else
-static inline int __attribute__ ((format (printf, 1, 2)))
- 
-	DBG(__attribute__((unused)) const char *fmt, ...) {return 0;}
+static inline int __attribute__ ((format (printf, 1, 2))) DBG(
+	__attribute__((unused)) const char *fmt, ...) {return 0;}
 #endif
 
 /**
@@ -260,7 +259,7 @@ int os_area_image_write(FILE *image, struct os_area_header *h, FILE *dev)
 
 	fprintf(stderr, "wrote image to flash (%xh bytes).\n",
 		(unsigned int)image_size);
-	
+
 free(buf);
 	return result;
 }
@@ -304,7 +303,7 @@ int os_area_set_ldr_format(struct os_area_header *h, FILE *dev,
 	DBG("%s:%d: %u(%xh) -> %u(%xh)\n", __func__, __LINE__,
 		(unsigned int)h->ldr_format, (unsigned int)h->ldr_format,
 		value, value);
-	
+
 	if (h->ldr_format == (uint32_t)value)
 		return 0;
 
@@ -313,7 +312,7 @@ int os_area_set_ldr_format(struct os_area_header *h, FILE *dev,
 
 	os_area_header_write(h, dev);
 	result = os_area_header_read(h, dev);
-	
+
 	if (result)
 		fprintf(stderr, "%s:%d: os_area_set_ldr_format failed.\n",
 			__func__, __LINE__);
@@ -333,7 +332,7 @@ int os_area_set_ldr_size(struct os_area_header *h, FILE *dev,
 	DBG("%s:%d: %u(%xh) -> %u(%xh)\n", __func__, __LINE__,
 		(unsigned int)h->ldr_size, (unsigned int)h->ldr_size,
 		value, value);
-	
+
 	if (h->ldr_size == (uint32_t)value)
 		return 0;
 
@@ -341,7 +340,7 @@ int os_area_set_ldr_size(struct os_area_header *h, FILE *dev,
 
 	os_area_header_write(h, dev);
 	result = os_area_header_read(h, dev);
-	
+
 	if (result)
 		fprintf(stderr, "%s:%d: os_area_set_ldr_format failed.\n",
 			__func__, __LINE__);
@@ -361,7 +360,7 @@ int os_area_set_boot_flag(struct os_area_params *p, FILE *dev,
 	DBG("%s:%d: %u(%xh) -> %u(%xh)\n", __func__, __LINE__,
 		(unsigned int)p->boot_flag, (unsigned int)p->boot_flag,
 		value, value);
-	
+
 	if (p->boot_flag == (uint32_t)value)
 		return 0;
 
@@ -370,7 +369,7 @@ int os_area_set_boot_flag(struct os_area_params *p, FILE *dev,
 
 	os_area_params_write(p, dev);
 	result = os_area_params_read(p, dev);
-	
+
 	if (result)
 		fprintf(stderr, "%s:%d: os_area_set_boot_flag failed.\n",
 			__func__, __LINE__);
