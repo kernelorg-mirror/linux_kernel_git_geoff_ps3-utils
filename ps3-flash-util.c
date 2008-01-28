@@ -45,9 +45,8 @@
 #if defined(DEBUG)
 #define DBG(_args...) do {fprintf(stderr, _args);} while(0)
 #else
-static inline int __attribute__ ((format (printf, 1, 2)))
- 
-	DBG(__attribute__((unused)) const char *fmt, ...) {return 0;}
+static inline int __attribute__ ((format (printf, 1, 2))) DBG(
+	__attribute__((unused)) const char *fmt, ...) {return 0;}
 #endif
 
 static const char flash_dev[] = "/dev/ps3flash";
@@ -56,8 +55,14 @@ static const char flash_dev[] = "/dev/ps3flash";
  * enum db_op_type - Types of database operations.
  */
 
-enum db_op_type {op_undef = 0, op_print, op_remove, op_set_16, op_set_32,
-	op_set_64};
+enum db_op_type {
+	op_undef = 0,
+	op_print,
+	op_remove,
+	op_set_16,
+	op_set_32,
+	op_set_64
+};
 
 /**
  * struct db_op_entry - A database operations list entry.
@@ -66,9 +71,13 @@ enum db_op_type {op_undef = 0, op_print, op_remove, op_set_16, op_set_32,
 struct db_op_entry {
 	enum db_op_type type;
 	struct os_area_db_id id;
-	uint64_t value;
+	int64_t value;
 	struct db_op_entry *next;
 };
+
+/**
+ * struct db_op_entry - Add an entry into a database operations list.
+ */
 
 static int db_opt_add(struct db_op_entry** list, const struct db_op_entry *e)
 {
@@ -104,8 +113,8 @@ static void print_version(void)
 
 static void print_usage(void)
 {
-	printf(PS3_UTILS_VERSION);
-	printf(
+	fprintf(stderr, PS3_UTILS_VERSION);
+	fprintf(stderr,
 "SYNOPSIS\n"
 "     ps3-flash-util [-d, --device flash-dev] [-s, --show-settings]\n"
 "                    [-w, --write-image image-file]\n"
@@ -116,7 +125,7 @@ static void print_usage(void)
 "                    [-W, --db-write-word owner key word]\n"
 "                    [-H, --db-write-half owner key half]\n"
 "                    [-R, --db-remove owner key] [-L, --db-list-known]\n"
-"                    [-h, --help] [-v, --verbose] [--version]\n"
+"                    [-h, --help] [-v, --verbose] [-V, --version]\n"
 "\n"
 "OPTIONS\n"
 "     -d, --device flash-dev\n"
@@ -183,10 +192,10 @@ static void print_usage(void)
 "     -v, --verbose\n"
 "             Program verbosity level.  The level is additive.\n"
 "\n"
-"     --version\n"
+"     -V, --version\n"
 "             Display the program version number.\n\n"
 	);
-	printf(PS3_UTILS_BUGREPORT);
+	fprintf(stderr, PS3_UTILS_BUGREPORT);
 }
 
 static const struct option long_options[] = {
@@ -314,9 +323,9 @@ static int pickup_db_op_entry(char *argv[], enum db_op_type type,
 			}
 			break;
 		}
-	
+
 		result = sscanf(argv[i + 1], "%Li", &values[i]);
-	
+
 		if (result != 1) {
 			fprintf(stderr, "bad option: -%c at '%s'\n",
 				argv[0][1], argv[i + 1]);
@@ -361,7 +370,7 @@ static int add_db_op_entry(enum db_op_type type, enum os_area_db_owner owner,
 	e.type = type;
 	e.id.owner = owner;
 	e.id.key = key;
-	result = sscanf(optarg, "%Li", &e.value);
+	result = sscanf(optarg, "%Li", (long long int *)&e.value);
 
 	if (result != 1) {
 		fprintf(stderr, "bad option: at '%s'\n", optarg);
@@ -520,7 +529,8 @@ static int opts_parse(struct opts* opts, int argc, char *argv[])
 }
 
 static int process_op_list(const struct db_op_entry* db_op_list,
-	struct os_area_db *db, const struct os_area_header *h, FILE *dev)
+	struct os_area_db *db, const struct os_area_header *h, FILE *dev,
+	int verbose)
 {
 	int result = 0;
 	const struct db_op_entry* e;
@@ -533,7 +543,7 @@ static int process_op_list(const struct db_op_entry* db_op_list,
 
 		switch(e->type) {
 		case op_print:
-			os_area_db_print(db, &e->id);
+			os_area_db_print(db, &e->id, verbose);
 			break;
 		case op_remove:
 			result = os_area_db_remove(db, &e->id);
@@ -568,7 +578,7 @@ static int process_op_list(const struct db_op_entry* db_op_list,
 	if (need_write) {
 		os_area_db_write(db, h, dev);
 		result = os_area_db_read(db, h, dev);
-		
+
 		if (result)
 			fprintf(stderr, "%s:%d: process_op_list failed\n",
 				__func__, __LINE__);
@@ -635,7 +645,7 @@ int main(int argc, char *argv[])
 	}
 
 	if (opts.show_game_time)
-		printf("%llu\n", params.rtc_diff);
+		printf("%lld\n", (long long int)params.rtc_diff);
 
 	found_db = !os_area_db_read(&db, &header, dev);
 
@@ -672,7 +682,8 @@ int main(int argc, char *argv[])
 	}
 
 	if (opts.db_op_list) {
-		result = process_op_list(opts.db_op_list, &db, &header, dev);
+		result = process_op_list(opts.db_op_list, &db, &header, dev,
+			opts.verbosity);
 
 		if (result) {
 			fprintf(stderr, "%s:%d: process_op_list failed.\n",

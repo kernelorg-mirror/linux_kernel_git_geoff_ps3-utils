@@ -234,7 +234,7 @@ int os_area_db_set_32(struct os_area_db *db, const struct os_area_db_id *id,
 int os_area_db_set_16(struct os_area_db *db, const struct os_area_db_id *id,
 	uint16_t value);
 void os_area_db_print(const struct os_area_db *db,
-	const struct os_area_db_id *id);
+	const struct os_area_db_id *id, int verbose);
 int os_area_db_format(struct os_area_db *db, const struct os_area_header *h,
 	FILE *dev);
 int os_area_db_get_rtc_diff(const struct os_area_db *db, int64_t *rtc_diff);

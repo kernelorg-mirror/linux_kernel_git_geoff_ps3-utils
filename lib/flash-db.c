@@ -24,9 +24,8 @@
 #if defined(DEBUG)
 #define DBG(_args...) do {fprintf(stderr, _args);} while(0)
 #else
-static inline int __attribute__ ((format (printf, 1, 2)))
- 
-	DBG(__attribute__((unused)) const char *fmt, ...) {return 0;}
+static inline int __attribute__ ((format (printf, 1, 2))) DBG(
+	__attribute__((unused)) const char *fmt, ...) {return 0;}
 #endif
 
 struct index {
@@ -135,7 +134,7 @@ static int delete_64(struct os_area_db *db, const struct os_area_db_id *id)
 		DBG("%s:%d: got (%d:%d) %llxh\n", __func__, __LINE__,
 			i.idx->owner, i.idx->key,
 			(unsigned long long)*i.value_64);
-	
+
 		i.idx->owner = 0;
 		i.idx->key = 0;
 		*i.value_64 = 0;
@@ -166,7 +165,7 @@ int os_area_db_set_64(struct os_area_db *db, const struct os_area_db_id *id,
 		DBG("%s:%d: got (%d:%d) %llxh\n", __func__, __LINE__,
 			i.idx->owner, i.idx->key,
 			(unsigned long long)*i.value_64);
-	
+
 		i.idx->owner = id->owner;
 		i.idx->key = id->key;
 		*i.value_64 = value;
@@ -264,7 +263,7 @@ static int delete_32(struct os_area_db *db, const struct os_area_db_id *id)
 		DBG("%s:%d: got (%d:%d) %llxh\n", __func__, __LINE__,
 			i.idx->owner, i.idx->key,
 			(unsigned long long)*i.value_32);
-	
+
 		i.idx->owner = 0;
 		i.idx->key = 0;
 		*i.value_32 = 0;
@@ -295,7 +294,7 @@ int os_area_db_set_32(struct os_area_db *db, const struct os_area_db_id *id,
 		DBG("%s:%d: got (%d:%d) %llxh\n", __func__, __LINE__,
 			i.idx->owner, i.idx->key,
 			(unsigned long long)*i.value_32);
-	
+
 		i.idx->owner = id->owner;
 		i.idx->key = id->key;
 		*i.value_32 = value;
@@ -393,7 +392,7 @@ static int delete_16(struct os_area_db *db, const struct os_area_db_id *id)
 		DBG("%s:%d: got (%d:%d) %llxh\n", __func__, __LINE__,
 			i.idx->owner, i.idx->key,
 			(unsigned long long)*i.value_16);
-	
+
 		i.idx->owner = 0;
 		i.idx->key = 0;
 		*i.value_16 = 0;
@@ -424,7 +423,7 @@ int os_area_db_set_16(struct os_area_db *db, const struct os_area_db_id *id,
 		DBG("%s:%d: got (%d:%d) %llxh\n", __func__, __LINE__,
 			i.idx->owner, i.idx->key,
 			(unsigned long long)*i.value_16);
-	
+
 		i.idx->owner = id->owner;
 		i.idx->key = id->key;
 		*i.value_16 = value;
@@ -596,7 +595,7 @@ int os_area_db_get_rtc_diff(const struct os_area_db *db, int64_t *rtc_diff)
 		.owner = OS_AREA_DB_OWNER_LINUX,
 		.key = OS_AREA_DB_KEY_RTC_DIFF
 	};
-	
+
 	return get_64(db, &id, (uint64_t*)rtc_diff);
 }
 
@@ -607,89 +606,105 @@ int os_area_db_get_video_mode(const struct os_area_db *db,
 		.owner = OS_AREA_DB_OWNER_LINUX,
 		.key = OS_AREA_DB_KEY_VIDEO_MODE
 	};
-	
+
 	return get_64(db, &id, (uint64_t*)video_mode);
 }
 
 static void print_64(const struct os_area_db *db,
-	const struct os_area_db_id *const id)
+	const struct os_area_db_id *const id, int verbose)
 {
 	struct iterator i;
 	unsigned int c;
 
 	for (c = 0, i.db = NULL; for_each_64(db, id, &i); c++) {
 		const char *p = (const char *)i.value_64;
-		char s[9];
 
-		s[0] = (p[0] < 127 && p[0] > 31) ? p[0] : '.';
-		s[1] = (p[1] < 127 && p[1] > 31) ? p[1] : '.';
-		s[2] = (p[2] < 127 && p[2] > 31) ? p[2] : '.';
-		s[3] = (p[3] < 127 && p[3] > 31) ? p[3] : '.';
-		s[4] = (p[4] < 127 && p[4] > 31) ? p[4] : '.';
-		s[5] = (p[5] < 127 && p[5] > 31) ? p[5] : '.';
-		s[6] = (p[6] < 127 && p[6] > 31) ? p[6] : '.';
-		s[7] = (p[7] < 127 && p[7] > 31) ? p[7] : '.';
-		s[8] = 0;
-	
-		printf("  64[%2u] (%d:%d): %llxh(%llu) - %s\n", c,
-			i.idx->owner, i.idx->key,
-			(unsigned long long)*i.value_64,
-			(unsigned long long)*i.value_64, s);
+		if (!verbose)
+			printf("%llu\n", (unsigned long long)*i.value_64);
+		else {
+			char s[9];
+
+			s[0] = (p[0] < 127 && p[0] > 31) ? p[0] : '.';
+			s[1] = (p[1] < 127 && p[1] > 31) ? p[1] : '.';
+			s[2] = (p[2] < 127 && p[2] > 31) ? p[2] : '.';
+			s[3] = (p[3] < 127 && p[3] > 31) ? p[3] : '.';
+			s[4] = (p[4] < 127 && p[4] > 31) ? p[4] : '.';
+			s[5] = (p[5] < 127 && p[5] > 31) ? p[5] : '.';
+			s[6] = (p[6] < 127 && p[6] > 31) ? p[6] : '.';
+			s[7] = (p[7] < 127 && p[7] > 31) ? p[7] : '.';
+			s[8] = 0;
+
+			printf("  64[%2u] (%d:%d): %llxh(%llu) - %s\n", c,
+				i.idx->owner, i.idx->key,
+				(unsigned long long)*i.value_64,
+				(unsigned long long)*i.value_64, s);
+		}
 	}
 }
 
 static void print_32(const struct os_area_db *db,
-	const struct os_area_db_id *const id)
+	const struct os_area_db_id *const id, int verbose)
 {
 	struct iterator i;
 	unsigned int c;
 
 	for (c = 0, i.db = NULL; for_each_32(db, id, &i); c++) {
 		const char *p = (const char *)i.value_32;
-		char s[9];
 
-		s[0] = (p[0] < 127 && p[0] > 31) ? p[0] : '.';
-		s[1] = (p[1] < 127 && p[1] > 31) ? p[1] : '.';
-		s[2] = (p[2] < 127 && p[2] > 31) ? p[2] : '.';
-		s[3] = (p[3] < 127 && p[3] > 31) ? p[3] : '.';
-		s[4] = 0;
+		if (!verbose)
+			printf("%lu\n", (unsigned long)*i.value_32);
+		else {
+			char s[9];
 
-		printf("  32[%2u] (%d:%d): %lxh(%lu) - %s\n", c,
-			i.idx->owner, i.idx->key,
-			(unsigned long)*i.value_32,
-			(unsigned long)*i.value_32, s);
+			s[0] = (p[0] < 127 && p[0] > 31) ? p[0] : '.';
+			s[1] = (p[1] < 127 && p[1] > 31) ? p[1] : '.';
+			s[2] = (p[2] < 127 && p[2] > 31) ? p[2] : '.';
+			s[3] = (p[3] < 127 && p[3] > 31) ? p[3] : '.';
+			s[4] = 0;
+
+			printf("  32[%2u] (%d:%d): %lxh(%lu) - %s\n", c,
+				i.idx->owner, i.idx->key,
+				(unsigned long)*i.value_32,
+				(unsigned long)*i.value_32, s);
+		}
 	}
 }
 
 static void print_16(const struct os_area_db *db,
-	const struct os_area_db_id *const id)
+	const struct os_area_db_id *const id, int verbose)
 {
 	struct iterator i;
 	unsigned int c;
 
 	for (c = 0, i.db = NULL; for_each_16(db, id, &i); c++) {
 		const char *p = (const char *)i.value_16;
-		char s[9];
 
-		s[0] = (p[0] < 127 && p[0] > 31) ? p[0] : '.';
-		s[1] = (p[1] < 127 && p[1] > 31) ? p[1] : '.';
-		s[2] = 0;
-	
-		printf("  16[%2u] (%d:%d): %xh(%u) - %s\n", c,
-			i.idx->owner, i.idx->key,
-			(unsigned int)*i.value_16,
-			(unsigned int)*i.value_16, s);
+		if (!verbose)
+			printf("%u\n", (unsigned int)*i.value_16);
+		else {
+			char s[9];
+
+
+			s[0] = (p[0] < 127 && p[0] > 31) ? p[0] : '.';
+			s[1] = (p[1] < 127 && p[1] > 31) ? p[1] : '.';
+			s[2] = 0;
+
+			printf("  16[%2u] (%d:%d): %xh(%u) - %s\n", c,
+				i.idx->owner, i.idx->key,
+				(unsigned int)*i.value_16,
+				(unsigned int)*i.value_16, s);
+		}
 	}
 }
 
 void os_area_db_print(const struct os_area_db *db,
-	const struct os_area_db_id *const id)
+	const struct os_area_db_id *const id, int verbose)
 {
 	DBG("%s:%d: (%d:%d)\n", __func__, __LINE__, id->owner, id->key);
 
-	print_64(db, id);
-	print_32(db, id);
-	print_16(db, id);
+	print_64(db, id, verbose);
+	print_32(db, id, verbose);
+	print_16(db, id, verbose);
 }
 
 void os_area_db_init(struct os_area_db *db)
