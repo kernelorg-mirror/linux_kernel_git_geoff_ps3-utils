@@ -24,17 +24,21 @@ EXTRA_DIST =                                \
  $(man_MANS)                                \
  bootstrap                                  \
  config.sub.patch                           \
- $(raw_bin_scripts)                         \
  $(addsuffix .in, $(composed_bin_scripts))  \
  $(addsuffix .in, $(composed_sbin_scripts)) \
  ps3-utils.spec
 
 MAINTAINERCLEANFILES = Makefile.in
 
+composed_bin_scripts =
+
 composed_sbin_scripts =      \
  ps3-boot-game-os            \
  ps3-dump-bootloader         \
  ps3-rtc-init
+
+bin_SCRIPTS =                \
+ $(composed_bin_scripts)
 
 sbin_SCRIPTS =               \
  $(composed_sbin_scripts)
@@ -72,11 +76,11 @@ AM_CFLAGS =                   \
  -Winline
 
 ps3_flash_util_SOURCES = ps3-flash-util.c
-ps3_flash_util_LDFLAGS = -Llib -Wl,--rpath -Wl,$(libdir)
+ps3_flash_util_LDFLAGS = -Llib
 ps3_flash_util_LDADD = -lps3-utils
 
 ps3_video_mode_SOURCES = ps3-video-mode.c
-ps3_video_mode_LDFLAGS = -Llib -Wl,--rpath -Wl,$(libdir)
+ps3_video_mode_LDFLAGS = -Llib
 ps3_video_mode_LDADD = -lps3-utils
 
 edit = sed                                   \

@@ -49,5 +49,15 @@ AM_CFLAGS =                   \
  -Wredundant-decls            \
  -Winline
 
+# version-info rules (current:revision:age):
+# * If the library source code has changed since the last release, then
+#   increment revision.
+# * If any interfaces have been added, removed, or changed since the
+#   last release, then increment current and set revision to 0.
+# * If any interfaces have been added since the last release, then
+#   increment age.
+# * If any interfaces have been removed since the last release, then
+#   set age to 0.
+
 libps3_utils_la_SOURCES = flash.c flash-db.c
-libps3_utils_la_LDFLAGS = -Wl,--rpath -Wl,$(libdir) -version-info 1:0:0 ${EXTRA_LDFLAGS}
+libps3_utils_la_LDFLAGS = -version-info 2:0:0 ${EXTRA_LDFLAGS}
