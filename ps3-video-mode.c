@@ -47,11 +47,10 @@
 #endif
 
 #if defined(DEBUG)
-#define DBG(_args...) do {printf(_args);} while(0)
+#define DBG(_args...) do {fprintf(stderr, _args);} while(0)
 #else
-static inline int __attribute__ ((format (printf, 1, 2)))
- 
-	DBG(__attribute__((unused)) const char *fmt, ...) {return 0;}
+static inline int __attribute__ ((format (printf, 1, 2))) DBG(
+	__attribute__((unused)) const char *fmt, ...) {return 0;}
 #endif
 
 static const char fb_dev[] = "/dev/fb0";
@@ -66,11 +65,12 @@ static void print_version(void)
 
 static void print_usage(void)
 {
-	printf(PS3_UTILS_VERSION);
-	printf(
+	fprintf(stderr, PS3_UTILS_VERSION);
+	fprintf(stderr,
 "SYNOPSIS\n"
 "     ps3-video-mode [-m, --mode mode-id] [-r, --rgb] [-f, --full-screen]\n"
-"                    [-g, --full-range] [-d, --dither] [-h, --help] [--version]\n"
+"                    [-g, --full-range] [-d, --dither] [-h, --help]\n"
+"                    [-V, --version]\n"
 "\n"
 "OPTIONS\n"
 "     -m, --mode mode-id\n"
@@ -91,10 +91,10 @@ static void print_usage(void)
 "     -h, --help\n"
 "             Print a help message.\n"
 "\n"
-"     --version\n"
+"     -V, --version\n"
 "             Display the program version number.\n\n"
 	);
-	printf(PS3_UTILS_BUGREPORT);
+	fprintf(stderr, PS3_UTILS_BUGREPORT);
 }
 
 static const struct option long_options[] = {
@@ -128,7 +128,7 @@ int main(int argc, char *argv[])
 
 		switch(c) {
 		case 'v':
-			fprintf(stderr, "WARNING: option -v obsolete, use -m\n");
+			fprintf(stderr, "WARNING: Option -v obsolete, use -m.\n");
 			/* fall through to 'm' */
 		case 'm':
 			mode = atoi(optarg);
@@ -180,6 +180,7 @@ int main(int argc, char *argv[])
 			perror("PS3FB_IOCTL_GETMODE failed");
 			exit(1);
 		}
+		printf("%d\n", mode);
 	} else {
 		mode |= flags;
 		result = ioctl(fd, PS3FB_IOCTL_SETMODE, (unsigned long)&mode);
@@ -188,10 +189,10 @@ int main(int argc, char *argv[])
 			perror("PS3FB_IOCTL_SETMODE failed");
 			exit(1);
 		}
+		printf("video mode:%d\n", mode);
 	}
 
 	close(fd);
-	printf("video mode:%d\n", mode);
 
 	return 0;
 }
