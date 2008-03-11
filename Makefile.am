@@ -21,11 +21,12 @@ SUBDIRS = lib
 EXTRA_DIST =                                \
  COPYING                                    \
  INSTALL                                    \
- $(man_MANS)                                \
  bootstrap                                  \
+ configure.ac.in                            \
  config.sub.patch                           \
  $(addsuffix .in, $(composed_bin_scripts))  \
  $(addsuffix .in, $(composed_sbin_scripts)) \
+ $(man_MANS)                                \
  ps3-utils.spec
 
 MAINTAINERCLEANFILES = Makefile.in
