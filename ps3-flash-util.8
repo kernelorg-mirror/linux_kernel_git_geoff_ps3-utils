@@ -40,6 +40,7 @@
 .Op Fl g, -set-game-os | Fl o, -set-other-os
 .Op Fl r, -set-raw | Fl z, -set-gzip
 .Op Fl t, -game-time
+.Op Fl T, -db-test
 .Op Fl F, -db-format
 .Op Fl P, -db-print Ar owner Ar key
 .Op Fl D, -db-write-dword Ar owner Ar key Ar dword
@@ -89,6 +90,10 @@ Set the Other OS image compression flag to gzip compressed.
 .\"
 .It Fl t, -game-time
 Print the Game OS RTC diff value.
+.\"
+.It Fl T, -db-test
+Test for the existence of an Other OS database in flash memory.
+Exits with a zero status if a database is found.
 .\"
 .It Fl F, -db-format
 Format (write) an empty Other OS database to flash memory.

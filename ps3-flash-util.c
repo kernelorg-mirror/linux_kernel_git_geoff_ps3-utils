@@ -120,7 +120,8 @@ static void print_usage(void)
 "                    [-w, --write-image image-file]\n"
 "                    [-g, --set-game-os | -o, --set-other-os]\n"
 "                    [-r, --set-raw | -z, --set-gzip] [-t, --game-time]\n"
-"                    [-F, --db-format] [-P, --db-print owner key]\n"
+"                    [-T, --db-test] [-F, --db-format]\n"
+"                    [-P, --db-print owner key]\n"
 "                    [-D, --db-write-dword owner key dword]\n"
 "                    [-W, --db-write-word owner key word]\n"
 "                    [-H, --db-write-half owner key half]\n"
@@ -154,6 +155,10 @@ static void print_usage(void)
 "\n"
 "     -t, --game-time\n"
 "             Print the Game OS RTC diff value.\n"
+"\n"
+"     -T, --db-test\n"
+"             Test for the existence of an Other OS database in flash memory.\n"
+"             Exits with a zero status if a database is found.\n"
 "\n"
 "     -F, --db-format\n"
 "             Format (write) an empty Other OS database to flash memory.  Any\n"
@@ -207,6 +212,7 @@ static const struct option long_options[] = {
 	{"set-raw",        no_argument,       NULL, 'r'},
 	{"set-gzip",       no_argument,       NULL, 'z'},
 	{"game-time",      no_argument,       NULL, 't'},
+	{"db-test",        no_argument,       NULL, 'T'},
 	{"db-format",      no_argument,       NULL, 'F'},
 	{"db-print",       required_argument, NULL, 'P'},
 	{"db-write-dword", required_argument, NULL, 'D'},
@@ -220,7 +226,7 @@ static const struct option long_options[] = {
 	{ NULL,            0,                 NULL, 0},
 };
 
-static const char short_options[] = "d:sw:gorztFP:D:W:H:R:LhvV";
+static const char short_options[] = "d:sw:gorztTFP:D:W:H:R:LhvV";
 
 /**
  * enum opt_value - Tri-state options variables.
@@ -240,6 +246,7 @@ struct opts {
 	unsigned int show_game_time;
 	unsigned int boot_other_os;
 	unsigned int compressed_image;
+	unsigned int db_test;
 	unsigned int db_format;
 	unsigned int db_list_owners;
 	struct db_op_entry* db_op_list;
@@ -437,6 +444,10 @@ static int opts_parse(struct opts* opts, int argc, char *argv[])
 			break;
 		case 't':
 			opts->show_game_time = opt_yes;
+			got_work++;
+			break;
+		case 'T':
+			opts->db_test = opt_yes;
 			got_work++;
 			break;
 		case 'F':
@@ -648,6 +659,15 @@ int main(int argc, char *argv[])
 		printf("%lld\n", (long long int)params.rtc_diff);
 
 	found_db = !os_area_db_read(&db, &header, dev);
+
+	if (opts.db_test) {
+		printf(PS3_UTILS_VERSION);
+		if (found_db)
+			printf("db found\n");
+		else
+			printf("db not found\n");
+		exit(!found_db);
+	}
 
 	if (opts.show_settings)
 		show_settings(&header, &params, found_db ? &db : NULL);
