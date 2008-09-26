@@ -55,3 +55,10 @@ ps3-dump-bootloader
 ps3-flash-util
 ps3-rtc-init
 ps3-video-mode
+ps3-boot-game-os.8
+ps3-dump-bootloader.8
+ps3-flash-util.8
+ps3-rtc-init.8
+ps3-utils.8
+ps3-video-mode.8
+

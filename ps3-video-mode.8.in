@@ -182,9 +182,9 @@ suppresses the Mach Band Effect.  See http://en.wikipedia.org/wiki/Mach_bands.
 .\"
 .Ss Other Notes
 .\" -----------
-Don’t change the display resolution while sound is playing.
+Do not change the display resolution while sound is playing.
 .Pp
-Don’t change the display resolution from X.  If you do, you
+Do not change the display resolution from X.  If you do, you
 will need to restart the X server.  This is because the X frame buffer
 driver assumes a frame buffer has a fixed line length.
 .Pp
@@ -231,4 +231,4 @@ Written by Masashi Kimoto and Geoff Levand.
 .\"
 .Sh REPORTING BUGS
 .\" ==============
-Report bugs to Geoff Levand <geoffrey.levand@am.sony.com>.
+Send bug reports to @PACKAGE_BUGREPORT@.

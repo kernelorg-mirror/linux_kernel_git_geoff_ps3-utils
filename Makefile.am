@@ -1,4 +1,3 @@
-## Makefile.am -- Process this file with automake to produce Makefile.in
 #
 #  Copyright 2007 Sony Corp.
 #
@@ -16,81 +15,68 @@
 #  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #
 
+if COND_DEBUG
+ extra_cppflags = -DDEBUG
+else
+ extra_cppflags = -DNDEBUG
+endif
+
 SUBDIRS = lib
-
-EXTRA_DIST =                                \
- COPYING                                    \
- INSTALL                                    \
- bootstrap                                  \
- configure.ac.in                            \
- config.sub.patch                           \
- $(addsuffix .in, $(composed_bin_scripts))  \
- $(addsuffix .in, $(composed_sbin_scripts)) \
- $(man_MANS)                                \
- ps3-utils.spec
-
-MAINTAINERCLEANFILES = Makefile.in
 
 composed_bin_scripts =
 
-composed_sbin_scripts =      \
- ps3-boot-game-os            \
- ps3-dump-bootloader         \
- ps3-rtc-init
+bin_SCRIPTS = $(composed_bin_scripts)
 
-bin_SCRIPTS =                \
- $(composed_bin_scripts)
+composed_sbin_scripts = \
+	ps3-boot-game-os \
+	ps3-dump-bootloader \
+	ps3-rtc-init
 
-sbin_SCRIPTS =               \
- $(composed_sbin_scripts)
+sbin_SCRIPTS = $(composed_sbin_scripts)
 
-sbin_PROGRAMS =              \
- ps3-flash-util
+composed_mans = \
+	ps3-boot-game-os.8 \
+	ps3-dump-bootloader.8 \
+	ps3-flash-util.8 \
+	ps3-rtc-init.8 \
+	ps3-utils.8 \
+	ps3-video-mode.8
 
-bin_PROGRAMS =               \
- ps3-video-mode
+man_MANS = $(composed_mans)
 
-man_MANS =              \
- ps3-boot-game-os.8     \
- ps3-dump-bootloader.8  \
- ps3-flash-util.8       \
- ps3-rtc-init.8         \
- ps3-utils.8            \
- ps3-video-mode.8
+AM_CPPFLAGS = -I$(srcdir)/lib
 
-CLEANFILES = $(composed_bin_scripts)) $(composed_sbin_scripts)
+AM_CFLAGS = $(extra_cppflags) \
+	-g \
+	-Wall \
+	-W \
+	-Wunused \
+	-Wstrict-prototypes \
+	-Wmissing-prototypes \
+	-Wmissing-declarations \
+	-Wredundant-decls \
+	-Winline
 
-AM_CPPFLAGS =                \
- $(USER_INCLUDES)            \
- -I$(srcdir)/lib
+AM_LDFLAGS = -Llib
 
-AM_CFLAGS =                   \
- $(DEBUG_CFLAGS)              \
- -g                           \
- -Wall                        \
- -W                           \
- -Wunused                     \
- -Wstrict-prototypes          \
- -Wmissing-prototypes         \
- -Wmissing-declarations       \
- -Wredundant-decls            \
- -Winline
+bin_PROGRAMS = ps3-video-mode
+sbin_PROGRAMS = ps3-flash-util
 
+ps3_flash_util_DEPENDENCIES = Makefile
 ps3_flash_util_SOURCES = ps3-flash-util.c
-ps3_flash_util_LDFLAGS = -Llib
 ps3_flash_util_LDADD = -lps3-utils
 
+ps3_video_mode_DEPENDENCIES = Makefile
 ps3_video_mode_SOURCES = ps3-video-mode.c
-ps3_video_mode_LDFLAGS = -Llib
 ps3_video_mode_LDADD = -lps3-utils
 
-edit = sed                                   \
-        -e 's,@PACKAGE_NAME\@,$(PACKAGE_NAME),g' \
-        -e 's,@PACKAGE_VERSION\@,$(PACKAGE_VERSION),g' \
-        -e 's,@PACKAGE_BUGREPORT\@,$(PACKAGE_BUGREPORT),g' \
-        -e 's,@libexecdir\@,$(libexecdir),g' \
-        -e 's,@datadir\@,$(pkgdatadir),g'    \
-        -e 's,@prefix\@,$(prefix),g'
+edit = sed \
+	-e 's|@PACKAGE_NAME\@|$(PACKAGE_NAME)|g' \
+	-e 's|@PACKAGE_VERSION\@|$(PACKAGE_VERSION)|g' \
+	-e 's|@PACKAGE_BUGREPORT\@|$(PACKAGE_BUGREPORT)|g' \
+	-e 's|@libexecdir\@|$(libexecdir)|g' \
+	-e 's|@datadir\@|$(pkgdatadir)|g' \
+	-e 's|@prefix\@|$(prefix)|g'
 
 ps3-boot-game-os: Makefile $(srcdir)/ps3-boot-game-os.in
 	rm -f $@ $@.tmp
@@ -109,3 +95,49 @@ ps3-rtc-init: Makefile $(srcdir)/ps3-rtc-init.in
 	$(edit) $(srcdir)/$@.in >$@.tmp
 	chmod +x $@.tmp
 	mv $@.tmp $@
+
+ps3-boot-game-os.8: Makefile $(srcdir)/ps3-boot-game-os.8.in
+	rm -f $@ $@.tmp
+	$(edit) $(srcdir)/$@.in >$@.tmp
+	groff -Cz -man $@.tmp
+	mv $@.tmp $@
+
+ps3-dump-bootloader.8: Makefile $(srcdir)/ps3-dump-bootloader.8.in
+	rm -f $@ $@.tmp
+	$(edit) $(srcdir)/$@.in >$@.tmp
+	groff -Cz -man $@.tmp
+	mv $@.tmp $@
+
+ps3-flash-util.8: Makefile $(srcdir)/ps3-flash-util.8.in
+	rm -f $@ $@.tmp
+	$(edit) $(srcdir)/$@.in >$@.tmp
+	groff -Cz -man $@.tmp
+	mv $@.tmp $@
+
+ps3-rtc-init.8: Makefile $(srcdir)/ps3-rtc-init.8.in
+	rm -f $@ $@.tmp
+	$(edit) $(srcdir)/$@.in >$@.tmp
+	groff -Cz -man $@.tmp
+	mv $@.tmp $@
+
+ps3-utils.8: Makefile $(srcdir)/ps3-utils.8.in
+	rm -f $@ $@.tmp
+	$(edit) $(srcdir)/$@.in >$@.tmp
+	groff -Cz -man $@.tmp
+	mv $@.tmp $@
+
+ps3-video-mode.8: Makefile $(srcdir)/ps3-video-mode.8.in
+	rm -f $@ $@.tmp
+	$(edit) $(srcdir)/$@.in >$@.tmp
+	groff -Cz -man $@.tmp
+	mv $@.tmp $@
+
+composed_files = $(composed_mans) $(composed_bin_scripts) \
+	$(composed_sbin_scripts)
+
+EXTRA_DIST = bootstrap configure.ac.in $(addsuffix .in, $(composed_files))
+
+MAINTAINERCLEANFILES = aclocal.m4 config.* configure configure.ac depcomp \
+	install-sh ltmain.sh Makefile.in missing $(PACKAGE)-*.gz
+
+CLEANFILES = $(composed_files) $(addsuffix .tmp, $(composed_files))

@@ -1,27 +1,3 @@
-Installation notes
-==================
-
-When cross compiling you can define the DESTDIR make variable to relocate
-install objects into an RPM staging area or a target NFS file system
-on the host.  If building from sources checked out from VCS you must run
-the bootstrap script once after each checkout or update.
-
-native build example
---------------------
-
-  1.  $ ./bootstrap # for VCS sources only
-  2.  $ ./configure
-  3.  $ make
-  4.  $ make install
-
-cross build example
--------------------
-
-  1.  $ ./bootstrap # for VCS sources only
-  2.  $ ./configure DESTDIR=${target_root} --host=ppu
-  3.  $ make
-  4.  $ make install
-
 Basic Installation
 ==================
 
@@ -188,5 +164,3 @@ operates.
      script, and exit.
 
 `configure' also accepts some other, not widely useful, options.
-
-

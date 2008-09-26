@@ -1,7 +1,5 @@
-## Makefile.am -- Process this file with automake to produce Makefile.in
 #
-#  Copyright (C) 2006 Sony Computer Entertainment Inc.
-#  Copyright 2006 Sony Corp.
+#  Copyright 2007 Sony Corp.
 #
 #  This program is free software; you can redistribute it and/or modify
 #  it under the terms of the GNU General Public License as published by
@@ -17,37 +15,26 @@
 #  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #
 
-SUBDIRS =
+if COND_DEBUG
+ extra_cppflags = -DDEBUG
+else
+ extra_cppflags = -DNDEBUG
+endif
 
-EXTRA_DIST =                                \
- COPYING                                    \
- INSTALL                                    \
- bootstrap                                  \
- config.sub.patch
+include_HEADERS = ps3-flash.h ps3-av.h
 
-MAINTAINERCLEANFILES = Makefile.in
+AM_CFLAGS = $(extra_cppflags) \
+	-g \
+	-Wall \
+	-W \
+	-Wunused \
+	-Wstrict-prototypes \
+	-Wmissing-prototypes \
+	-Wmissing-declarations \
+	-Wredundant-decls \
+	-Winline
 
 lib_LTLIBRARIES = libps3-utils.la
-
-include_HEADERS =            \
- $(srcdir)/ps3-flash.h       \
- $(srcdir)/ps3-av.h
-
-AM_CPPFLAGS =                \
- $(USER_INCLUDES)            \
- -I$(srcdir)
-
-AM_CFLAGS =                   \
- $(DEBUG_FLAGS)               \
- -g                           \
- -Wall                        \
- -W                           \
- -Wunused                     \
- -Wstrict-prototypes          \
- -Wmissing-prototypes         \
- -Wmissing-declarations       \
- -Wredundant-decls            \
- -Winline
 
 # version-info rules (current:revision:age):
 # * If the library source code has changed since the last release, then
@@ -59,5 +46,10 @@ AM_CFLAGS =                   \
 # * If any interfaces have been removed since the last release, then
 #   set age to 0.
 
+libps3_utils_la_DEPENDENCIES = Makefile
 libps3_utils_la_SOURCES = flash.c flash-db.c
 libps3_utils_la_LDFLAGS = -version-info 2:0:0 ${EXTRA_LDFLAGS}
+
+EXTRA_DIST = bootstrap configure.ac.in
+
+MAINTAINERCLEANFILES = aclocal.m4 config.* configure configure.ac Makefile.in

@@ -144,4 +144,4 @@ Written by Masato Noguchi and Geoff Levand.
 .\"
 .Sh REPORTING BUGS
 .\" ==============
-Report bugs to Geoff Levand <geoffrey.levand@am.sony.com>.
+Send bug reports to @PACKAGE_BUGREPORT@.
