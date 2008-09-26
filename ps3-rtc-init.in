@@ -19,27 +19,20 @@
 
 usage() {
 	echo "ps3-init-rtc (@PACKAGE_NAME@) @PACKAGE_VERSION@" >&2
-	echo "" >&2
 	echo "DESCRIPTION" >&2
 	echo "     The ps3-rtc-init utility is used to initialize the Linux RTC diff value" >&2
 	echo "     in PS3 flash memory to that currently in use by the Game OS.  The default" >&2
 	echo "     behavior is to not overwrite an existing value." >&2
-	echo "" >&2
 	echo "OPTIONS" >&2
 	echo "     -f, --force" >&2
 	echo "             Overwrite any existing Linux RTC diff value in flash memory." >&2
-	echo "" >&2
 	echo "     -h, --help" >&2
 	echo "             Print a help message." >&2
-	echo "" >&2
 	echo "     -V, -version" >&2
 	echo "             Display the program version number." >&2
-	echo "" >&2
 	echo "SEE ALSO" >&2
 	echo "     ps3-flash-util(8)" >&2
-	echo "" >&2
 	echo "Send bug reports to @PACKAGE_BUGREPORT@" >&2
-	echo "" >&2
 	exit 1
 }
 

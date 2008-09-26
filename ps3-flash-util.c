@@ -21,23 +21,23 @@
 #if defined(HAVE_CONFIG_H)
 #include "config.h"
 #endif
-#include <stdlib.h>
-#include <string.h>
-#include <stdint.h>
 #include <getopt.h>
 #include <inttypes.h>
-#include <ps3-flash.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include "ps3-flash.h"
 
 #define PS3_UTILS_APP_NAME "ps3-flash-util"
 
 #if defined(PACKAGE_VERSION) && defined(PACKAGE_NAME)
-#define PS3_UTILS_VERSION PS3_UTILS_APP_NAME " (" PACKAGE_NAME ") " PACKAGE_VERSION "\n\n"
+#define PS3_UTILS_VERSION PS3_UTILS_APP_NAME " (" PACKAGE_NAME ") " PACKAGE_VERSION "\n"
 #else
 #define PS3_UTILS_VERSION ""
 #endif
 
 #if defined(PACKAGE_BUGREPORT)
-#define PS3_UTILS_BUGREPORT "Send bug reports to " PACKAGE_BUGREPORT "\n\n"
+#define PS3_UTILS_BUGREPORT "Send bug reports to " PACKAGE_BUGREPORT "\n"
 #else
 #define PS3_UTILS_BUGREPORT ""
 #endif
@@ -127,78 +127,60 @@ static void print_usage(void)
 "                    [-H, --db-write-half owner key half]\n"
 "                    [-R, --db-remove owner key] [-L, --db-list-known]\n"
 "                    [-h, --help] [-v, --verbose] [-V, --version]\n"
-"\n"
 "OPTIONS\n"
 "     -d, --device flash-dev\n"
 "             Use the flash device node flash-dev (default=/dev/ps3flash).\n"
-"\n"
 "     -s, --show-settings\n"
 "             Show the current flash settings (non-destructive).\n"
-"\n"
 "     -w, --write-image image-file\n"
 "             Write the Other OS image image-file to flash memory and update\n"
 "             the OS area header with information for the new image.  This is\n"
 "             the option to use to write a new bootloader image to flash mem-\n"
 "             ory.  Use ’-’ for data on stdin.\n"
-"\n"
 "     -g, --set-game-os\n"
 "             Set the system boot flag to Game OS.\n"
-"\n"
 "     -o, --set-other-os\n"
 "             Set the system boot flag to Other OS.\n"
-"\n"
 "     -r, --set-raw\n"
 "             Set the Other OS image compression flag to raw (not compressed).\n"
-"\n"
 "     -z, --set-gzip\n"
 "             Set the Other OS image compression flag to gzip compressed.\n"
-"\n"
 "     -t, --game-time\n"
 "             Print the Game OS RTC diff value.\n"
-"\n"
 "     -T, --db-test\n"
 "             Test for the existence of an Other OS database in flash memory.\n"
 "             Exits with a zero status if a database is found.\n"
-"\n"
 "     -F, --db-format\n"
 "             Format (write) an empty Other OS database to flash memory.  Any\n"
 "             existing data in the flash memory will be lost.\n"
-"\n"
 "     -P, --db-print owner key\n"
 "             Print owner:key database entries.  A negative one (-1) value for\n"
 "             owner or key can be used as a wildcard to match any owner or key.\n"
-"\n"
 "     -D, --db-write-dword owner key dword\n"
 "             Add or update a 64 bit owner:key database entry.  The dword argu-\n"
 "             ment supports input matching the scanf \"%%Li\" format specifica-\n"
 "             tion.\n"
-"\n"
 "     -W, --db-write-word owner key word\n"
 "             Add or update a 32 bit owner:key database entry.  The word argu-\n"
 "             ment supports input matching the scanf \"%%Li\" format specifica-\n"
 "             tion.\n"
-"\n"
 "     -H, --db-write-half owner key half\n"
 "             Add or update a 16 bit owner:key database entry.  The half argu-\n"
 "             ment supports input matching the scanf \"%%Li\" format specifica-\n"
 "             tion.\n"
-"\n"
 "     -R, --db-remove owner key\n"
 "             Remove an owner:key entry from the database.  A negative one (-1)\n"
 "             value for owner or key can be used as a wildcard to match any\n"
 "             owner or key.\n"
-"\n"
 "     -L, --db-list-known\n"
 "             List known database owners and keys.\n"
-"\n"
 "     -h, --help\n"
 "             Print a help message.\n"
-"\n"
 "     -v, --verbose\n"
 "             Program verbosity level.  The level is additive.\n"
-"\n"
 "     -V, --version\n"
 "             Display the program version number.\n\n"
+"See the ps3-flash-util man page for more detailed information.\n"
 	);
 	fprintf(stderr, PS3_UTILS_BUGREPORT);
 }

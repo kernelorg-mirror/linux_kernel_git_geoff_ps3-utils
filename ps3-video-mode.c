@@ -21,27 +21,27 @@
 #if defined(HAVE_CONFIG_H)
 #include "config.h"
 #endif
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <getopt.h>
-#include <string.h>
-#include <errno.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 #include <sys/ioctl.h>
 #include "ps3-av.h"
 
 #define PS3_UTILS_APP_NAME "ps3-video-mode"
 
 #if defined(PACKAGE_VERSION) && defined(PACKAGE_NAME)
-#define PS3_UTILS_VERSION PS3_UTILS_APP_NAME " (" PACKAGE_NAME ") " PACKAGE_VERSION "\n\n"
+#define PS3_UTILS_VERSION PS3_UTILS_APP_NAME " (" PACKAGE_NAME ") " PACKAGE_VERSION "\n"
 #else
 #define PS3_UTILS_VERSION ""
 #endif
 
 #if defined(PACKAGE_BUGREPORT)
-#define PS3_UTILS_BUGREPORT "Send bug reports to " PACKAGE_BUGREPORT ".\n\n"
+#define PS3_UTILS_BUGREPORT "Send bug reports to " PACKAGE_BUGREPORT ".\n"
 #else
 #define PS3_UTILS_BUGREPORT ""
 #endif
@@ -71,28 +71,52 @@ static void print_usage(void)
 "     ps3-video-mode [-m, --mode mode-id] [-r, --rgb] [-f, --full-screen]\n"
 "                    [-g, --full-range] [-d, --dither] [-h, --help]\n"
 "                    [-V, --version]\n"
-"\n"
 "OPTIONS\n"
 "     -m, --mode mode-id\n"
 "             Set the system video mode to mode-id.\n"
-"\n"
+"             AUTO Detect Mode:\n"
+"                0: auto (480i/576i if not HDMI)\n"
+"             60 Hz Broadcast Modes:\n"
+"                1: 480i    (576 x 384)\n"
+"                2: 480p    (576 x 384)\n"
+"                3: 720p   (1124 x 644)\n"
+"                4: 1080i  (1688 x 964)\n"
+"                5: 1080p  (1688 x 964)\n"
+"             50 Hz Broadcast Modes:\n"
+"                6: 576i    (576 x 460)\n"
+"                7: 576p    (576 x 460)\n"
+"                8: 720p   (1124 x 644)\n"
+"                9: 1080i  (1688 x 964)\n"
+"               10: 1080p  (1688 x 964)\n"
+"             VESA Modes:\n"
+"               11: wxga   (1280 x 768)\n"
+"               12: sxga   (1280 x 1024)\n"
+"               13: wuxga  (1920 x 1200)\n"
+"             60 Hz Full Screen Broadcast Modes:\n"
+"              129: 480if   (720 x 480)\n"
+"              130: 480pf   (720 x 480)\n"
+"              131: 720pf  (1280 x 720)\n"
+"              132: 1080if (1920 x 1080)\n"
+"              133: 1080pf (1920 x 1080)\n"
+"             50 Hz Full Screen Broadcast Modes:\n"
+"              134: 576if   (720 x 576)\n"
+"              135: 576pf   (720 x 576)\n"
+"              136: 720pf  (1280 x 720)\n"
+"              137: 1080if (1920 x 1080)\n"
+"              138: 1080pf (1920 x 1080)\n"
 "     -r, --rgb\n"
 "             Use RGB color space mode.\n"
-"\n"
 "     -f, --full-screen\n"
 "             Use full screen mode.\n"
-"\n"
 "     -g, --full-range\n"
 "             Use full range mode.\n"
-"\n"
 "     -d, --dither\n"
 "             Use dither mode.\n"
-"\n"
 "     -h, --help\n"
 "             Print a help message.\n"
-"\n"
 "     -V, --version\n"
-"             Display the program version number.\n\n"
+"             Display the program version number.\n"
+"See the ps3-video-mode man page for more detailed information.\n"
 	);
 	fprintf(stderr, PS3_UTILS_BUGREPORT);
 }
