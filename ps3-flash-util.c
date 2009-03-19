@@ -471,7 +471,7 @@ static int opts_parse(struct opts* opts, int argc, char *argv[])
 			break;
 		case 'H':
 			result = pickup_db_op_entry(&argv[optind - 2],
-				op_set_32, 3, &opts->db_op_list);
+				op_set_16, 3, &opts->db_op_list);
 			if (result) {
 				fprintf(stderr, "parse failed: %s\n\n",
 					argv[optind - 2]);
