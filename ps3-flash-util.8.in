@@ -134,6 +134,10 @@ Program verbosity level.  The level is additive.
 .It Fl V, -version
 Display the program version number.
 .El
+.\"
+.Sh RETURN VALUE
+.\" ============
+Returns 0 on success, 1 on error.
 .Sh SEE ALSO
 .\" ========
 .Xr ps3-boot-game-os 8 , Xr ps3-dump-bootloader 8
