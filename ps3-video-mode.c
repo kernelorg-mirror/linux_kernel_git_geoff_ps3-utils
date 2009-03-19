@@ -55,9 +55,6 @@ static inline int __attribute__ ((format (printf, 1, 2))) DBG(
 
 static const char fb_dev[] = "/dev/fb0";
 
-#define PS3FB_IOCTL_SETMODE          _IOW('r',  1, int)
-#define PS3FB_IOCTL_GETMODE          _IOR('r',  2, int)
-
 static void print_version(void)
 {
 	printf(PS3_UTILS_VERSION);

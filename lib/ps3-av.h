@@ -56,4 +56,7 @@
 #define PS3AV_MODE_HDCP_OFF  0x1000 /* Retail PS3 doesn't support this */
 #endif
 
+#define PS3FB_IOCTL_SETMODE          _IOW('r',  1, int)
+#define PS3FB_IOCTL_GETMODE          _IOR('r',  2, int)
+
 #endif
