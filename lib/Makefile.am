@@ -48,7 +48,7 @@ lib_LTLIBRARIES = libps3-utils.la
 
 libps3_utils_la_DEPENDENCIES = Makefile
 libps3_utils_la_SOURCES = flash.c flash-db.c
-libps3_utils_la_LDFLAGS = -version-info 2:0:0 ${EXTRA_LDFLAGS}
+libps3_utils_la_LDFLAGS = -version-info 3:0:1 ${EXTRA_LDFLAGS}
 
 EXTRA_DIST = bootstrap configure.ac.in
 

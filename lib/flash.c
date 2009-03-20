@@ -18,17 +18,58 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
+#include <assert.h>
 #include <errno.h>
+#include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
 #include "ps3-flash.h"
 
 #if defined(DEBUG)
-#define DBG(_args...) do {fprintf(stderr, _args);} while(0)
+#define DBG os_area_log
 #else
 static inline int __attribute__ ((format (printf, 1, 2))) DBG(
 	__attribute__((unused)) const char *fmt, ...) {return 0;}
 #endif
+
+static FILE *osa_log;
+
+/**
+ * os_area_set_log_stream - Set the message logging stream.
+ * @stream: A file stream to log messages to.
+ *
+ * The default log stream is stdout.  Returns the old
+ * stream.
+ */
+
+FILE *os_area_set_log_stream(FILE *log)
+{
+	FILE *old = osa_log ? osa_log : stdout;
+
+	assert(log);
+
+	fflush(log);
+	fflush(old);
+		
+	osa_log = log;
+	return old;
+}
+
+int os_area_log(const char *fmt, ...)
+{
+	int ret;
+	va_list ap;
+	FILE *f;
+
+	f = osa_log ? osa_log : stdout;
+
+	va_start(ap, fmt);
+	ret = vfprintf(f, fmt, ap);
+	va_end(ap);
+	fflush(f);
+
+	return ret;
+}
 
 /**
  * os_area_header_read - Read the firmware defined header.
@@ -47,26 +88,23 @@ int os_area_header_read(struct os_area_header *h, FILE *dev)
 	result = fseek(dev, 0, SEEK_SET);
 
 	if (result) {
-		fprintf(stderr, "%s:%d: seek error: os_area_header.\n",
-			__func__, __LINE__);
-		perror(0);
+		os_area_log("%s: seek error: os_area_header: %s\n", __func__,
+			strerror(errno));
 		return result;
 	}
 
 	bytes = fread(h, 1, sizeof(struct os_area_header), dev);
 
 	if (bytes < sizeof(struct os_area_header)) {
-		fprintf(stderr, "%s:%d: read error: os_area_header.\n",
-			__func__, __LINE__);
-		perror(0);
+		os_area_log("%s: read error: os_area_header: %s\n", __func__,
+			strerror(errno));
 		return -1;
 	}
 
 	result = os_area_header_verify(h);
 
 	if (result) {
-		fprintf(stderr, "%s:%d: invalid os_area_header\n",
-			__func__, __LINE__);
+		os_area_log("%s: invalid os_area_header\n", __func__);
 		return -1;
 	}
 
@@ -90,26 +128,23 @@ int os_area_header_write(const struct os_area_header *h, FILE *dev)
 	result = os_area_header_verify(h);
 
 	if (result) {
-		fprintf(stderr, "%s:%d: invalid os_area_header\n",
-			__func__, __LINE__);
+		os_area_log("%s: invalid os_area_header\n", __func__);
 		return -1;
 	}
 
 	result = fseek(dev, 0, SEEK_SET);
 
 	if (result) {
-		fprintf(stderr, "%s:%d: seek error: os_area_header.\n",
-			__func__, __LINE__);
-		perror(0);
+		os_area_log("%s: seek error: os_area_header: %s\n", __func__,
+			strerror(errno));
 		return result;
 	}
 
 	bytes = fwrite(h, 1, sizeof(struct os_area_header), dev);
 
 	if (bytes < sizeof(struct os_area_header)) {
-		fprintf(stderr, "%s:%d: fwrite error: os_area_header.\n",
-			__func__, __LINE__);
-		perror(0);
+		os_area_log("%s: fwrite error: os_area_header: %s\n", __func__,
+			strerror(errno));
 		return -1;
 	}
 
@@ -133,18 +168,16 @@ int os_area_params_read(struct os_area_params *p, FILE *dev)
 	result = fseek(dev, OS_AREA_SEGMENT_SIZE, SEEK_SET);
 
 	if (result) {
-		fprintf(stderr, "%s:%d: seek error: os_area_params.\n",
-			__func__, __LINE__);
-		perror(0);
+		os_area_log("%s: seek error: os_area_params: %s\n", __func__,
+			strerror(errno));
 		return result;
 	}
 
 	bytes = fread(p, 1, sizeof(struct os_area_params), dev);
 
 	if (bytes < sizeof(struct os_area_params)) {
-		fprintf(stderr, "%s:%d: read error: os_area_params.\n",
-			__func__, __LINE__);
-		perror(0);
+		os_area_log("%s: read error: os_area_params: %s\n", __func__,
+			strerror(errno));
 		return -1;
 	}
 
@@ -168,18 +201,16 @@ int os_area_params_write(const struct os_area_params *p, FILE *dev)
 	result = fseek(dev, OS_AREA_SEGMENT_SIZE, SEEK_SET);
 
 	if (result) {
-		fprintf(stderr, "%s:%d: seek error: os_area_params.\n",
-			__func__, __LINE__);
-		perror(0);
+		os_area_log("%s: seek error: os_area_params: %s\n", __func__,
+			strerror(errno));
 		return result;
 	}
 
 	bytes = fwrite(p, 1, sizeof(struct os_area_params), dev);
 
 	if (bytes < sizeof(struct os_area_params)) {
-		fprintf(stderr, "%s:%d: fwrite error: os_area_params.\n",
-			__func__, __LINE__);
-		perror(0);
+		os_area_log("%s: fwrite error: os_area_params: %s\n", __func__,
+			strerror(errno));
 		return -1;
 	}
 
@@ -201,8 +232,8 @@ int os_area_image_write(FILE *image, struct os_area_header *h, FILE *dev)
 	result = fseek(dev, 0, SEEK_END);
 
 	if (result) {
-		fprintf(stderr, "%s:%d: fseek failed\n", __func__, __LINE__);
-		perror(0);
+		os_area_log("%s: fseek dev failed: %s\n", __func__,
+			strerror(errno));
 		return -1;
 	}
 
@@ -214,8 +245,8 @@ int os_area_image_write(FILE *image, struct os_area_header *h, FILE *dev)
 	result = fseek(image, 0, SEEK_END);
 
 	if (result) {
-		fprintf(stderr, "%s:%d: fseek failed\n", __func__, __LINE__);
-		perror(0);
+		os_area_log("%s: fseek image failed: %s\n", __func__,
+			strerror(errno));
 		return -1;
 	}
 
@@ -225,7 +256,7 @@ int os_area_image_write(FILE *image, struct os_area_header *h, FILE *dev)
 		(unsigned long)image_size);
 
 	if (image_size > flash_size) {
-		fprintf(stderr, "%s: image too big (%lxh / %lxh bytes).\n",
+		os_area_log("%s: image too big (%lxh / %lxh bytes).\n",
 			__func__, (unsigned long)image_size,
 			(unsigned long)flash_size);
 		return -1;
@@ -234,8 +265,7 @@ int os_area_image_write(FILE *image, struct os_area_header *h, FILE *dev)
 	buf = malloc(image_size);
 
 	if (!buf) {
-		fprintf(stderr, "%s: malloc failed\n", __func__);
-		perror(0);
+		DBG("%s: malloc failed: %s\n", __func__, strerror(errno));
 		return -1;
 	}
 
@@ -243,7 +273,7 @@ int os_area_image_write(FILE *image, struct os_area_header *h, FILE *dev)
 	count = fread(buf, image_size, 1, image);
 
 	if (count != 1) {
-		fprintf(stderr, "%s: fread failed: %s\n", __func__,
+		os_area_log("%s: fread failed: %s\n", __func__,
 			strerror(errno));
 		return -1;
 	}
@@ -252,34 +282,32 @@ int os_area_image_write(FILE *image, struct os_area_header *h, FILE *dev)
 		SEEK_SET);
 
 	if (result) {
-		fprintf(stderr, "%s:%d: seek error: ldr_area_offset.\n",
-			__func__, __LINE__);
-		perror(0);
+		os_area_log("%s: seek error ldr_area_offset: %s\n", __func__,
+			strerror(errno));
 		return -1;
 	}
 
 	count = fwrite(buf, image_size, 1, dev);
 
 	if (count != 1) {
-		fprintf(stderr, "%s:%d: fwrite error: image-file.\n",
-			__func__, __LINE__);
-		perror(0);
+		os_area_log("%s: fwrite error image: %s\n", __func__,
+			strerror(errno));
 		return -1;
 	}
 
 	result = os_area_set_ldr_size(h, dev, image_size);
 
 	if (result) {
-		fprintf(stderr, "%s:%d: os_area_set_ldr_size failed.\n",
-			__func__, __LINE__);
-		perror(0);
+		os_area_log("%s: os_area_set_ldr_size failed: %s\n", __func__,
+			strerror(errno));
 		return -1;
 	}
 
-	fprintf(stderr, "wrote image to flash (%lxh / %lxh bytes).\n",
+	os_area_log("wrote image to flash (%lxh / %lxh bytes).\n",
 		(unsigned long)image_size, (unsigned long)flash_size);
 
-free(buf);
+	free(buf);
+
 	return result;
 }
 
@@ -290,19 +318,17 @@ free(buf);
 int os_area_header_verify(const struct os_area_header *h)
 {
 	if (memcmp(h->magic_num, "cell_ext_os_area", 16)) {
-		fprintf(stderr, "%s:%d: magic_num failed\n", __func__,
-			__LINE__);
+		os_area_log("%s: magic_num failed\n", __func__);
 		return -1;
 	}
 
 	if (h->hdr_version < 1) {
-		fprintf(stderr, "%s:%d: hdr_version failed\n", __func__,
-			__LINE__);
+		os_area_log("%s: hdr_version failed\n", __func__);
 		return -1;
 	}
 
 	if (h->db_area_offset > h->ldr_area_offset) {
-		fprintf(stderr, "%s:%d: offsets failed\n", __func__, __LINE__);
+		os_area_log("%s: offsets failed\n", __func__);
 		return -1;
 	}
 
@@ -333,8 +359,8 @@ int os_area_set_ldr_format(struct os_area_header *h, FILE *dev,
 	result = os_area_header_read(h, dev);
 
 	if (result)
-		fprintf(stderr, "%s:%d: os_area_set_ldr_format failed.\n",
-			__func__, __LINE__);
+		os_area_log("%s: os_area_set_ldr_format failed\n", __func__);
+
 	return result;
 }
 
@@ -361,8 +387,8 @@ int os_area_set_ldr_size(struct os_area_header *h, FILE *dev,
 	result = os_area_header_read(h, dev);
 
 	if (result)
-		fprintf(stderr, "%s:%d: os_area_set_ldr_format failed.\n",
-			__func__, __LINE__);
+		os_area_log("%s: os_area_set_ldr_format failed\n", __func__);
+
 	return result;
 }
 
@@ -390,51 +416,70 @@ int os_area_set_boot_flag(struct os_area_params *p, FILE *dev,
 	result = os_area_params_read(p, dev);
 
 	if (result)
-		fprintf(stderr, "%s:%d: os_area_set_boot_flag failed.\n",
-			__func__, __LINE__);
+		os_area_log("%s: os_area_set_boot_flag failed\n", __func__);
+
 	return result;
 }
 
-void os_area_header_dump(const struct os_area_header *h, const char *func,
-	int line)
+void os_area_header_dump(const struct os_area_header *h, const char *header,
+	int id)
 {
-	printf("%s:%d: h.magic_num:      '%s'\n", func, line,
+	os_area_log("%s:%d: h.magic_num:      '%s'\n",
+		header, id,
 		h->magic_num);
-	printf("%s:%d: h.hdr_version:     %u\n", func, line,
+	os_area_log("%s:%d: h.hdr_version:     %u\n",
+		header, id,
 		h->hdr_version);
-	printf("%s:%d: h.db_area_offset:  %u\n", func, line,
+	os_area_log("%s:%d: h.db_area_offset:  %u\n",
+		header, id,
 		h->db_area_offset);
-	printf("%s:%d: h.ldr_area_offset: %u\n", func, line,
+	os_area_log("%s:%d: h.ldr_area_offset: %u\n",
+		header, id,
 		h->ldr_area_offset);
-	printf("%s:%d: h.ldr_format:      %u (%s)\n", func, line,
+	os_area_log("%s:%d: h.ldr_format:      %u (%s)\n",
+		header, id,
 		h->ldr_format, (h->ldr_format ? "gzip" : "raw"));
-	printf("%s:%d: h.ldr_size:        %u (%xh)\n", func, line,
+	os_area_log("%s:%d: h.ldr_size:        %u (%xh)\n",
+		header, id,
 		h->ldr_size, h->ldr_size);
 }
 
-void os_area_params_dump(const struct os_area_params *p, const char *func,
-	int line)
+void os_area_params_dump(const struct os_area_params *p, const char *header,
+	int id)
 {
-	printf("%s:%d: p.boot_flag:       %u (%s)\n", func, line, p->boot_flag,
-		(p->boot_flag ? "other-os" : "game-os"));
-	printf("%s:%d: p.num_params:      %u\n", func, line, p->num_params);
-	printf("%s:%d: p.rtc_diff         %lld\n", func, line,
+	os_area_log("%s:%d: p.boot_flag:       %u (%s)\n",
+		header, id,
+		p->boot_flag, (p->boot_flag ? "other-os" : "game-os"));
+	os_area_log("%s:%d: p.num_params:      %u\n",
+		header, id,
+		p->num_params);
+	os_area_log("%s:%d: p.rtc_diff         %lld\n",
+		header, id,
 		(long long)p->rtc_diff);
-	printf("%s:%d: p.av_multi_out     %u\n", func, line, p->av_multi_out);
-	printf("%s:%d: p.ctrl_button:     %u\n", func, line, p->ctrl_button);
-	printf("%s:%d: p.static_ip_addr:  %u.%u.%u.%u\n", func, line,
+	os_area_log("%s:%d: p.av_multi_out     %u\n",
+		header, id,
+		p->av_multi_out);
+	os_area_log("%s:%d: p.ctrl_button:     %u\n",
+		header, id,
+		p->ctrl_button);
+	os_area_log("%s:%d: p.static_ip_addr:  %u.%u.%u.%u\n",
+		header, id,
 		p->static_ip_addr[0], p->static_ip_addr[1],
 		p->static_ip_addr[2], p->static_ip_addr[3]);
-	printf("%s:%d: p.network_mask:    %u.%u.%u.%u\n", func, line,
+	os_area_log("%s:%d: p.network_mask:    %u.%u.%u.%u\n",
+		header, id,
 		p->network_mask[0], p->network_mask[1],
 		p->network_mask[2], p->network_mask[3]);
-	printf("%s:%d: p.default_gateway: %u.%u.%u.%u\n", func, line,
+	os_area_log("%s:%d: p.default_gateway: %u.%u.%u.%u\n",
+		header, id,
 		p->default_gateway[0], p->default_gateway[1],
 		p->default_gateway[2], p->default_gateway[3]);
-	printf("%s:%d: p.dns_primary:     %u.%u.%u.%u\n", func, line,
+	os_area_log("%s:%d: p.dns_primary:     %u.%u.%u.%u\n",
+		header, id,
 		p->dns_primary[0], p->dns_primary[1],
 		p->dns_primary[2], p->dns_primary[3]);
-	printf("%s:%d: p.dns_secondary:   %u.%u.%u.%u\n", func, line,
+	os_area_log("%s:%d: p.dns_secondary:   %u.%u.%u.%u\n",
+		header, id,
 		p->dns_secondary[0], p->dns_secondary[1],
 		p->dns_secondary[2], p->dns_secondary[3]);
 }

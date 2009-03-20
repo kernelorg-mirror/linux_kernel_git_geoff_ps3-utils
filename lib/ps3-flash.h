@@ -120,6 +120,9 @@ struct os_area_params {
 extern "C" {
 #endif
 
+FILE *os_area_set_log_stream(FILE *log);
+int os_area_log(const char *fmt, ...);
+
 int os_area_header_read(struct os_area_header *h, FILE *dev);
 int os_area_header_write(const struct os_area_header *h, FILE *dev);
 int os_area_params_read(struct os_area_params *p, FILE *dev);
@@ -140,12 +143,12 @@ int os_area_set_boot_flag(struct os_area_params *p, FILE *dev,
 	enum os_area_boot_flag value);
 #define os_area_header_debug_dump(_a) os_area_header_dump(_a, __func__, \
 	__LINE__)
-void os_area_header_dump(const struct os_area_header *h, const char *func,
-	int line);
+void os_area_header_dump(const struct os_area_header *h, const char *header,
+	int id);
 #define os_area_params_debug_dump(_a) os_area_params_dump(_a, __func__, \
 	__LINE__)
-void os_area_params_dump(const struct os_area_params *p, const char *func,
-	int line);
+void os_area_params_dump(const struct os_area_params *p, const char *header,
+	int id);
 
 #if defined(__cplusplus)
 }
@@ -241,8 +244,8 @@ int os_area_db_get_rtc_diff(const struct os_area_db *db, int64_t *rtc_diff);
 int os_area_db_get_video_mode(const struct os_area_db *db,
 	unsigned int *video_mode);
 int os_area_db_list_owners(char *buf, unsigned int size);
-void os_area_db_dump_header(const struct os_area_db *db, const char *func,
-	int line);
+void os_area_db_dump_header(const struct os_area_db *db, const char *header,
+	int id);
 
 #if defined(__cplusplus)
 }

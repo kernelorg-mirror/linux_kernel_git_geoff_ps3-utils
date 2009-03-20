@@ -18,11 +18,13 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
+#include <errno.h>
 #include <string.h>
 #include "ps3-flash.h"
 
+
 #if defined(DEBUG)
-#define DBG(_args...) do {fprintf(stderr, _args);} while(0)
+#define DBG os_area_log
 #else
 static inline int __attribute__ ((format (printf, 1, 2))) DBG(
 	__attribute__((unused)) const char *fmt, ...) {return 0;}
@@ -152,8 +154,8 @@ int os_area_db_set_64(struct os_area_db *db, const struct os_area_db_id *id,
 
 	if (!id->owner || id->owner == OS_AREA_DB_OWNER_ANY
 		|| id->key == OS_AREA_DB_KEY_ANY) {
-		fprintf(stderr, "%s:%d: bad id: (%d:%d)\n", __func__,
-			__LINE__, id->owner, id->key);
+		os_area_log("%s: bad id: (%d:%d)\n", __func__,
+			id->owner, id->key);
 		return -1;
 	}
 
@@ -175,8 +177,7 @@ int os_area_db_set_64(struct os_area_db *db, const struct os_area_db_id *id,
 			(unsigned long long)*i.value_64);
 		return 0;
 	}
-	fprintf(stderr, "%s:%d: database full.\n",
-		__func__, __LINE__);
+	os_area_log("%s: database full.\n", __func__);
 	return -1;
 }
 
@@ -281,8 +282,8 @@ int os_area_db_set_32(struct os_area_db *db, const struct os_area_db_id *id,
 
 	if (!id->owner || id->owner == OS_AREA_DB_OWNER_ANY
 		|| id->key == OS_AREA_DB_KEY_ANY) {
-		fprintf(stderr, "%s:%d: bad id: (%d:%d)\n", __func__,
-			__LINE__, id->owner, id->key);
+		os_area_log("%s: bad id: (%d:%d)\n", __func__,
+			id->owner, id->key);
 		return -1;
 	}
 
@@ -304,8 +305,7 @@ int os_area_db_set_32(struct os_area_db *db, const struct os_area_db_id *id,
 			(unsigned long long)*i.value_32);
 		return 0;
 	}
-	fprintf(stderr, "%s:%d: database full.\n",
-		__func__, __LINE__);
+	os_area_log("%s: database full.\n", __func__);
 	return -1;
 }
 
@@ -410,8 +410,8 @@ int os_area_db_set_16(struct os_area_db *db, const struct os_area_db_id *id,
 
 	if (!id->owner || id->owner == OS_AREA_DB_OWNER_ANY
 		|| id->key == OS_AREA_DB_KEY_ANY) {
-		fprintf(stderr, "%s:%d: bad id: (%d:%d)\n", __func__,
-			__LINE__, id->owner, id->key);
+		os_area_log("%s: bad id: (%d:%d)\n", __func__,
+			id->owner, id->key);
 		return -1;
 	}
 
@@ -433,8 +433,7 @@ int os_area_db_set_16(struct os_area_db *db, const struct os_area_db_id *id,
 			(unsigned long long)*i.value_16);
 		return 0;
 	}
-	fprintf(stderr, "%s:%d: database full.\n",
-		__func__, __LINE__);
+	os_area_log("%s: database full.\n", __func__);
 	return -1;
 }
 
@@ -497,26 +496,23 @@ int os_area_db_read(struct os_area_db *db, const struct os_area_header *h,
 		* OS_AREA_SEGMENT_SIZE, SEEK_SET);
 
 	if (result) {
-		fprintf(stderr, "%s:%d: seek error: os_area_other_os.\n",
-			__func__, __LINE__);
-		perror(0);
+		os_area_log("%s: seek error: os_area_other_os: %s\n",
+			__func__, strerror(errno));
 		return result;
 	}
 
 	bytes = fread(db, 1, sizeof(struct os_area_db), dev);
 
 	if (bytes < sizeof(struct os_area_db)) {
-		fprintf(stderr, "%s:%d: read error: os_area_other_os.\n",
-			__func__, __LINE__);
-		perror(0);
+		os_area_log("%s: read error: os_area_other_os: %s\n",
+			__func__, strerror(errno));
 		return -1;
 	}
 
 	result = os_area_db_verify(db);
 
 	if (result) {
-		fprintf(stderr, "%s:%d: invalid db header\n",
-			__func__, __LINE__);
+		os_area_log("%s: invalid db header\n", __func__);
 		return -1;
 	}
 
@@ -537,8 +533,7 @@ int os_area_db_write(const struct os_area_db *db, const struct os_area_header *h
 	result = os_area_header_verify(h);
 
 	if (result) {
-		fprintf(stderr, "%s:%d: invalid os_area_header\n",
-			__func__, __LINE__);
+		os_area_log("%s: invalid os_area_header\n", __func__);
 		return -1;
 	}
 
@@ -550,18 +545,16 @@ int os_area_db_write(const struct os_area_db *db, const struct os_area_header *h
 	result = fseek(dev, h->db_area_offset * OS_AREA_SEGMENT_SIZE, SEEK_SET);
 
 	if (result) {
-		fprintf(stderr, "%s:%d: seek error: os_area_other_os.\n",
-			__func__, __LINE__);
-		perror(0);
+		os_area_log("%s: seek error: os_area_other_os: %s\n",
+			__func__, strerror(errno));
 		return result;
 	}
 
 	bytes = fwrite(db, 1, sizeof(struct os_area_db), dev);
 
 	if (bytes < sizeof(struct os_area_db)) {
-		fprintf(stderr, "%s:%d: fwrite error: os_area_other_os.\n",
-			__func__, __LINE__);
-		perror(0);
+		os_area_log("%s: fwrite error: os_area_other_os: %s\n",
+			__func__, strerror(errno));
 		return -1;
 	}
 
@@ -620,7 +613,8 @@ static void print_64(const struct os_area_db *db,
 		const char *p = (const char *)i.value_64;
 
 		if (!verbose)
-			printf("%llu\n", (unsigned long long)*i.value_64);
+			os_area_log("%llu\n",
+				(unsigned long long)*i.value_64);
 		else {
 			char s[9];
 
@@ -634,7 +628,7 @@ static void print_64(const struct os_area_db *db,
 			s[7] = (p[7] < 127 && p[7] > 31) ? p[7] : '.';
 			s[8] = 0;
 
-			printf("  64[%2u] (%d:%d): %llxh(%llu) - %s\n", c,
+			os_area_log("  64[%2u] (%d:%d): %llxh(%llu) - %s\n", c,
 				i.idx->owner, i.idx->key,
 				(unsigned long long)*i.value_64,
 				(unsigned long long)*i.value_64, s);
@@ -652,7 +646,8 @@ static void print_32(const struct os_area_db *db,
 		const char *p = (const char *)i.value_32;
 
 		if (!verbose)
-			printf("%lu\n", (unsigned long)*i.value_32);
+			os_area_log("%lu\n",
+				(unsigned long)*i.value_32);
 		else {
 			char s[9];
 
@@ -662,7 +657,7 @@ static void print_32(const struct os_area_db *db,
 			s[3] = (p[3] < 127 && p[3] > 31) ? p[3] : '.';
 			s[4] = 0;
 
-			printf("  32[%2u] (%d:%d): %lxh(%lu) - %s\n", c,
+			os_area_log("  32[%2u] (%d:%d): %lxh(%lu) - %s\n", c,
 				i.idx->owner, i.idx->key,
 				(unsigned long)*i.value_32,
 				(unsigned long)*i.value_32, s);
@@ -680,7 +675,7 @@ static void print_16(const struct os_area_db *db,
 		const char *p = (const char *)i.value_16;
 
 		if (!verbose)
-			printf("%u\n", (unsigned int)*i.value_16);
+			os_area_log("%u\n", (unsigned int)*i.value_16);
 		else {
 			char s[9];
 
@@ -689,7 +684,7 @@ static void print_16(const struct os_area_db *db,
 			s[1] = (p[1] < 127 && p[1] > 31) ? p[1] : '.';
 			s[2] = 0;
 
-			printf("  16[%2u] (%d:%d): %xh(%u) - %s\n", c,
+			os_area_log("  16[%2u] (%d:%d): %xh(%u) - %s\n", c,
 				i.idx->owner, i.idx->key,
 				(unsigned int)*i.value_16,
 				(unsigned int)*i.value_16, s);
@@ -737,12 +732,12 @@ void os_area_db_init(struct os_area_db *db)
 int os_area_db_verify(const struct os_area_db *db)
 {
 	if (db->magic_num != 0x2d64622dU) {
-		fprintf(stderr, "%s:%d magic_num failed\n", __func__, __LINE__);
+		os_area_log("%s:%d magic_num failed\n", __func__);
 		return -1;
 	}
 
 	if (db->version != 1) {
-		fprintf(stderr, "%s:%d version failed\n", __func__, __LINE__);
+		os_area_log("%s:%d version failed\n", __func__);
 		return -1;
 	}
 
@@ -759,8 +754,7 @@ int os_area_db_format(struct os_area_db *db, const struct os_area_header *h,
 	result = os_area_db_read(db, h, dev);
 
 	if (result)
-		fprintf(stderr, "%s:%d: db_format failed.\n", __func__,
-		__LINE__);
+		os_area_log("%s: db_format failed.\n", __func__);
 
 	return result;
 }
@@ -788,23 +782,23 @@ int os_area_db_list_owners(char *buf, unsigned int size)
 	OS_AREA_DB_KEY_VIDEO_MODE);
 }
 
-void os_area_db_dump_header(const struct os_area_db *db, const char *func,
-	int line)
+void os_area_db_dump_header(const struct os_area_db *db, const char *header,
+	int id)
 {
-	printf("%s:%d: db.magic_num:      '%s'\n", func, line,
+	os_area_log("%s:%d: db.magic_num:      '%s'\n", header, id,
 		(const char*)&db->magic_num);
-	printf("%s:%d: db.version:         %u\n", func, line,
+	os_area_log("%s:%d: db.version:         %u\n", header, id,
 		db->version);
-	printf("%s:%d: db.index_64:        %u\n", func, line,
+	os_area_log("%s:%d: db.index_64:        %u\n", header, id,
 		db->index_64);
-	printf("%s:%d: db.count_64:        %u\n", func, line,
+	os_area_log("%s:%d: db.count_64:        %u\n", header, id,
 		db->count_64);
-	printf("%s:%d: db.index_32:        %u\n", func, line,
+	os_area_log("%s:%d: db.index_32:        %u\n", header, id,
 		db->index_32);
-	printf("%s:%d: db.count_32:        %u\n", func, line,
+	os_area_log("%s:%d: db.count_32:        %u\n", header, id,
 		db->count_32);
-	printf("%s:%d: db.index_16:        %u\n", func, line,
+	os_area_log("%s:%d: db.index_16:        %u\n", header, id,
 		db->index_16);
-	printf("%s:%d: db.count_16:        %u\n", func, line,
+	os_area_log("%s:%d: db.count_16:        %u\n", header, id,
 		db->count_16);
 }
