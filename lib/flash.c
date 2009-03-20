@@ -18,6 +18,7 @@
  *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include "ps3-flash.h"
@@ -192,9 +193,9 @@ int os_area_params_write(const struct os_area_params *p, FILE *dev)
 int os_area_image_write(FILE *image, struct os_area_header *h, FILE *dev)
 {
 	int result;
-	long flash_size;
+	size_t flash_size;
 	size_t image_size;
-	size_t bytes;
+	size_t count;
 	void* buf;
 
 	result = fseek(dev, 0, SEEK_END);
@@ -207,25 +208,43 @@ int os_area_image_write(FILE *image, struct os_area_header *h, FILE *dev)
 
 	flash_size = ftell(dev) - h->ldr_area_offset * OS_AREA_SEGMENT_SIZE;
 
-	DBG("%s:%d: flash_size %lxh\n", __func__, __LINE__, flash_size);
+	DBG("%s:%d: flash_size %lxh\n", __func__, __LINE__,
+		(unsigned long)flash_size);
 
-	buf = malloc(flash_size);
+	result = fseek(image, 0, SEEK_END);
 
-	if (!buf) {
-		fprintf(stderr, "%s:%d: malloc failed\n", __func__, __LINE__);
+	if (result) {
+		fprintf(stderr, "%s:%d: fseek failed\n", __func__, __LINE__);
 		perror(0);
 		return -1;
 	}
 
-	image_size = fread(buf, 1, flash_size, image);
+	image_size = ftell(image);
 
-	DBG("%s:%d: image_size %xh\n", __func__, __LINE__,
-		(unsigned int)image_size);
+	DBG("%s:%d: image_size %lxh\n", __func__, __LINE__,
+		(unsigned long)image_size);
 
-	if ((long)image_size > flash_size) {
-		fprintf(stderr, "%s:%d: image-file too big.\n", __func__,
-			__LINE__);
+	if (image_size > flash_size) {
+		fprintf(stderr, "%s: image too big (%lxh / %lxh bytes).\n",
+			__func__, (unsigned long)image_size,
+			(unsigned long)flash_size);
+		return -1;
+	}
+
+	buf = malloc(image_size);
+
+	if (!buf) {
+		fprintf(stderr, "%s: malloc failed\n", __func__);
 		perror(0);
+		return -1;
+	}
+
+	rewind(image);
+	count = fread(buf, image_size, 1, image);
+
+	if (count != 1) {
+		fprintf(stderr, "%s: fread failed: %s\n", __func__,
+			strerror(errno));
 		return -1;
 	}
 
@@ -239,9 +258,9 @@ int os_area_image_write(FILE *image, struct os_area_header *h, FILE *dev)
 		return -1;
 	}
 
-	bytes = fwrite(buf, 1, image_size, dev);
+	count = fwrite(buf, image_size, 1, dev);
 
-	if (bytes < image_size) {
+	if (count != 1) {
 		fprintf(stderr, "%s:%d: fwrite error: image-file.\n",
 			__func__, __LINE__);
 		perror(0);
@@ -257,8 +276,8 @@ int os_area_image_write(FILE *image, struct os_area_header *h, FILE *dev)
 		return -1;
 	}
 
-	fprintf(stderr, "wrote image to flash (%xh bytes).\n",
-		(unsigned int)image_size);
+	fprintf(stderr, "wrote image to flash (%lxh / %lxh bytes).\n",
+		(unsigned long)image_size, (unsigned long)flash_size);
 
 free(buf);
 	return result;
