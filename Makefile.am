@@ -15,13 +15,18 @@
 #  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #
 
-if COND_DEBUG
- extra_cppflags = -DDEBUG
-else
- extra_cppflags = -DNDEBUG
-endif
-
 SUBDIRS = lib
+
+ACLOCAL_AMFLAGS = -I m4
+
+AM_CPPFLAGS = -I$(srcdir)/lib $(DEFAULT_CPPFLAGS)
+AM_CFLAGS = $(DEFAULT_CFLAGS)
+AM_LDFLAGS = -Llib
+
+LIBTOOL_DEPS = @LIBTOOL_DEPS@
+
+libtool: $(LIBTOOL_DEPS)
+	$(SHELL) ./config.status libtool
 
 composed_bin_scripts =
 
@@ -43,21 +48,6 @@ composed_mans = \
 	ps3-video-mode.8
 
 man_MANS = $(composed_mans)
-
-AM_CPPFLAGS = -I$(srcdir)/lib
-
-AM_CFLAGS = $(extra_cppflags) \
-	-g \
-	-Wall \
-	-W \
-	-Wunused \
-	-Wstrict-prototypes \
-	-Wmissing-prototypes \
-	-Wmissing-declarations \
-	-Wredundant-decls \
-	-Winline
-
-AM_LDFLAGS = -Llib
 
 bin_PROGRAMS = ps3-video-mode
 sbin_PROGRAMS = ps3-flash-util
@@ -135,9 +125,14 @@ ps3-video-mode.8: Makefile $(srcdir)/ps3-video-mode.8.in
 composed_files = $(composed_mans) $(composed_bin_scripts) \
 	$(composed_sbin_scripts)
 
-EXTRA_DIST = bootstrap configure.ac.in $(addsuffix .in, $(composed_files))
+EXTRA_DIST = bootstrap configure.ac.in $(srcdir)/m4 \
+	$(addsuffix .in, $(composed_files))
 
-MAINTAINERCLEANFILES = aclocal.m4 config.* configure configure.ac depcomp \
+MAINTAINERCLEANFILES = config.* configure configure.ac depcomp \
 	install-sh ltmain.sh Makefile.in missing $(PACKAGE)-*.gz
 
 CLEANFILES = $(composed_files) $(addsuffix .tmp, $(composed_files))
+
+maintainer-clean-local:
+	rm -rf m4
+

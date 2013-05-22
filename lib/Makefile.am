@@ -15,24 +15,17 @@
 #  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #
 
-if COND_DEBUG
- extra_cppflags = -DDEBUG
-else
- extra_cppflags = -DNDEBUG
-endif
+ACLOCAL_AMFLAGS = -I m4
+
+AM_CPPFLAGS = $(DEFAULT_CPPFLAGS)
+AM_CFLAGS = $(DEFAULT_CFLAGS)
+
+LIBTOOL_DEPS = @LIBTOOL_DEPS@
+
+libtool: $(LIBTOOL_DEPS)
+	$(SHELL) ./config.status libtool
 
 include_HEADERS = ps3-flash.h ps3-av.h
-
-AM_CFLAGS = $(extra_cppflags) \
-	-g \
-	-Wall \
-	-W \
-	-Wunused \
-	-Wstrict-prototypes \
-	-Wmissing-prototypes \
-	-Wmissing-declarations \
-	-Wredundant-decls \
-	-Winline
 
 lib_LTLIBRARIES = libps3-utils.la
 
@@ -50,6 +43,9 @@ libps3_utils_la_DEPENDENCIES = Makefile
 libps3_utils_la_SOURCES = flash.c flash-db.c
 libps3_utils_la_LDFLAGS = -version-info 3:0:1 ${EXTRA_LDFLAGS}
 
-EXTRA_DIST = bootstrap configure.ac.in
+EXTRA_DIST = bootstrap configure.ac.in  $(srcdir)/m4
 
-MAINTAINERCLEANFILES = aclocal.m4 config.* configure configure.ac Makefile.in
+MAINTAINERCLEANFILES = config.* configure configure.ac Makefile.in
+
+maintainer-clean-local:
+	rm -rf m4
