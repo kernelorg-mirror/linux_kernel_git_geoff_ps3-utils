@@ -113,7 +113,7 @@ next:
  * enumerate_64 - Helper to find and operate on 64 bit entries.
  */
 
-static int enumerate_64(struct os_area_db *db,
+static int __attribute__((unused)) enumerate_64(struct os_area_db *db,
 	const struct os_area_db_id *id,
 	int (*fn)(void *inst, struct index *idx, uint64_t *value),
 	void *inst)

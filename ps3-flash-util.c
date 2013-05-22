@@ -349,7 +349,7 @@ static int pickup_db_op_entry(char *argv[], enum db_op_type type,
 	return 0;
 }
 
-static int add_db_op_entry(enum db_op_type type, enum os_area_db_owner owner,
+static int __attribute__((unused)) add_db_op_entry(enum db_op_type type, enum os_area_db_owner owner,
 	enum os_area_db_key key, const char *optarg, struct db_op_entry** list)
 {
 	int result;
