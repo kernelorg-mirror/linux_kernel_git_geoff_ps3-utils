@@ -77,7 +77,7 @@ if [ ! "ldr_offset" ]; then
 	exit 1;
 fi
 
-let ldr_offset=512*ldr_offset
+ldr_offset=$((512 * ldr_offset))
 
 if [ "$sum" ]; then
 	dd if=/dev/ps3flash bs=1 skip=$ldr_offset count=$ldr_size | md5sum
