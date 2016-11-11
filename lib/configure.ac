@@ -1,23 +1,12 @@
 #
 #  Copyright 2007 Sony Corp.
 #
-#  This program is free software; you can redistribute it and/or modify
-#  it under the terms of the GNU General Public License as published by
-#  the Free Software Foundation; version 2 of the License.
-#
-#  This program is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#  GNU General Public License for more details.
-#
-#  You should have received a copy of the GNU General Public License
-#  along with this program; if not, write to the Free Software
-#  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-#
 
-AC_INIT([ps3-utils], [@version@], [Geoff Levand <geoff@infradead.org>])
+AC_INIT([libps3-utils],
+    [m4_esyscmd_s([./version.sh])],
+    [Geoff Levand <geoff@infradead.org>])
 
-AC_CONFIG_MACRO_DIR([m4])
+AC_CONFIG_MACRO_DIRS([m4])
 
 AC_PREFIX_DEFAULT([/usr/local])
 
@@ -57,11 +46,23 @@ AS_IF(
 	[AC_SUBST([DEFAULT_CFLAGS], ["$default_cflags -O2 -DNDEBUG"])]
 )
 
+AC_CHECK_HEADERS([asm/ps3av.h])
+AC_CHECK_DECLS([PS3AV_MODE_MASK, \
+	PS3AV_MODE_RGB, \
+	PS3AV_MODE_FULL, \
+	PS3AV_MODE_WHITE, \
+	PS3AV_MODE_COLOR, \
+	PS3AV_MODE_DITHER, \
+	PS3AV_MODE_HDCP_OFF],
+	[],
+	[],
+	[#include <asm/ps3av.h>]
+)
+
 AC_SUBST([LIBTOOL_DEPS])
 AC_SUBST([DESTDIR])
 
 AC_CONFIG_HEADERS([config.h])
 AC_CONFIG_FILES([Makefile])
-AC_CONFIG_SUBDIRS([lib])
 
 AC_OUTPUT

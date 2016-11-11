@@ -1,19 +1,8 @@
 #
 #  Copyright 2007 Sony Corp.
 #
-#  This program is free software; you can redistribute it and/or modify
-#  it under the terms of the GNU General Public License as published by
-#  the Free Software Foundation; version 2 of the License.
-#
-#  This program is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#  GNU General Public License for more details.
-#
-#  You should have received a copy of the GNU General Public License
-#  along with this program; if not, write to the Free Software
-#  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-#
+
+AUTOMAKE_OPTIONS = foreign
 
 SUBDIRS = lib
 
@@ -125,14 +114,10 @@ ps3-video-mode.8: Makefile $(srcdir)/ps3-video-mode.8.in
 composed_files = $(composed_mans) $(composed_bin_scripts) \
 	$(composed_sbin_scripts)
 
-EXTRA_DIST = bootstrap configure.ac.in $(srcdir)/m4 \
+EXTRA_DIST = bootstrap version.sh $(srcdir)/m4 \
 	$(addsuffix .in, $(composed_files))
 
-MAINTAINERCLEANFILES = config.* configure configure.ac depcomp \
-	install-sh ltmain.sh Makefile.in missing $(PACKAGE)-*.gz
+MAINTAINERCLEANFILES = aclocal.m4 compile config.* configure depcomp \
+	install-sh ltmain.sh m4/*.m4 Makefile.in missing $(PACKAGE)-*.gz
 
 CLEANFILES = $(composed_files) $(addsuffix .tmp, $(composed_files))
-
-maintainer-clean-local:
-	rm -rf m4
-

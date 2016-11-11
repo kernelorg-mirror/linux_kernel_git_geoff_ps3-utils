@@ -2,6 +2,8 @@
 #  Copyright 2007 Sony Corp.
 #
 
+AUTOMAKE_OPTIONS = foreign
+
 ACLOCAL_AMFLAGS = -I m4
 
 AM_CPPFLAGS = $(DEFAULT_CPPFLAGS)
@@ -30,9 +32,7 @@ libps3_utils_la_DEPENDENCIES = Makefile
 libps3_utils_la_SOURCES = flash.c flash-db.c
 libps3_utils_la_LDFLAGS = -version-info 3:0:1 ${EXTRA_LDFLAGS}
 
-EXTRA_DIST = bootstrap configure.ac.in  $(srcdir)/m4
+EXTRA_DIST = bootstrap version.sh $(srcdir)/m4
 
-MAINTAINERCLEANFILES = config.* configure configure.ac Makefile.in
-
-maintainer-clean-local:
-	rm -rf m4
+MAINTAINERCLEANFILES = aclocal.m4 compile config.* configure depcomp \
+	install-sh ltmain.sh m4/*.m4 Makefile.in missing
