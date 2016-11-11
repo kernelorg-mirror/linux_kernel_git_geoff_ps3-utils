@@ -566,8 +566,8 @@ int os_area_db_get(const struct os_area_db *db,
 	const struct os_area_db_id *id, uint64_t *value)
 {
 	int result;
-	uint32_t tmp_32;
-	uint16_t tmp_16;
+	uint32_t tmp_32 = 0;
+	uint16_t tmp_16 = 0;
 
 	result = get_64(db, id, value);
 	if (!result)
