@@ -23,6 +23,7 @@ bin_SCRIPTS = $(composed_bin_scripts)
 
 composed_sbin_scripts = \
 	ps3-boot-game-os \
+	ps3-bl-option \
 	ps3-dump-bootloader \
 	ps3-rtc-init
 
@@ -58,6 +59,12 @@ edit = sed \
 	-e 's|@prefix\@|$(prefix)|g'
 
 ps3-boot-game-os: Makefile $(srcdir)/ps3-boot-game-os.in
+	rm -f $@ $@.tmp
+	$(edit) $(srcdir)/$@.in >$@.tmp
+	chmod +x $@.tmp
+	mv $@.tmp $@
+
+ps3-bl-option: Makefile $(srcdir)/ps3-bl-option.in
 	rm -f $@ $@.tmp
 	$(edit) $(srcdir)/$@.in >$@.tmp
 	chmod +x $@.tmp
