@@ -25,7 +25,7 @@ usage() {
 	echo "OPTIONS" >&2
 	echo "     -s, --sum" >&2
 	echo "             Compute the md5sum of the Other OS image and only print it to" >&2
-	echo "             stdout." >&2
+	echo "             stdout. Takes about 30 seconds to compute." >&2
 	echo "     -h, --help" >&2
 	echo "             Print a help message." >&2
 	echo "     -V, -version" >&2
