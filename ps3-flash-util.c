@@ -306,8 +306,8 @@ static int pickup_db_op_entry(char *argv[], enum db_op_type type,
 	for (i = 0; i < required; i++) {
 		if (!argv[i + 1]) {
 			if (required > i) {
-				fprintf(stderr, "missing option: -%c at '%s'\n",
-					argv[0][1], argv[i + 1]);
+				fprintf(stderr, "missing option: -%c\n",
+					argv[0][1]);
 				return -1;
 			}
 			break;
